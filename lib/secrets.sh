@@ -118,6 +118,15 @@ ENABLE_OLLAMA_API=false
 # er weggeklickt ist (gemessen 2026-11-16: /api/version/updates meldet
 # v0.13.3 gegen das gepinnte v0.11.4).
 ENABLE_VERSION_UPDATE_CHECK=false
+
+# Disable local HuggingFace embedding startup downloads. RAG can use a
+# separately configured provider later; this host otherwise attempts to
+# download all-MiniLM-L6-v2 and slows startup on managed certificates.
+RAG_EMBEDDING_ENGINE=
+RAG_EMBEDDING_MODEL=
+RAG_BYPASS_EMBEDDING_AND_RETRIEVAL=true
+HF_HUB_OFFLINE=true
+TRANSFORMERS_OFFLINE=true
 EOF
   )
   install -d -m 0700 "${SECRETS_DIR}"
