@@ -25,8 +25,14 @@ prune_legacy_units
 install_units llm-inference.network litellm-postgres.container litellm.container open-webui.container
 systemd_reload
 start_units llm-inference.network litellm-postgres.container
-sleep 3
-start_units litellm.container open-webui.container
+sleep 5
+start_units litellm.container
+for _ in $(seq 1 60); do
+  curl -fsS -m 3 "http://127.0.0.1:${LITELLM_PORT:-4000}/health/liveliness" >/dev/null 2>&1 && break
+  sleep 2
+done
+ensure_webui_env
+start_units open-webui.container
 run "${root}/scripts/60-install-monitoring.sh"
 cat <<'NEXT'
 Fertig (ohne GPU).

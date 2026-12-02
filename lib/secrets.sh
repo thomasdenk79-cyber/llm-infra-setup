@@ -170,9 +170,9 @@ EOF
   # shellcheck disable=SC1090
   source "${SECRETS_DIR}/gateway.env"
 
-  # Chat-Zugang und -Einstellungen: idempotent, bei jedem Lauf in der
-  # Generator-Fassung (Begruendung und Erhaltungsregeln oben bei ensure_webui_env).
-  ensure_webui_env
+  # Chat-Zugang and settings are intentionally deferred until LiteLLM/Postgres
+  # are running. ensure_webui_env() generates a virtual-key-backed Open WebUI
+  # configuration and must not run while credentials are being bootstrapped.
 
   # Prometheus braucht den Master-Key fuer die Gateway-Metriken. Die Datei wird
   # bei jedem Lauf aus gateway.env erneuert, damit ein Passwortwechsel nicht

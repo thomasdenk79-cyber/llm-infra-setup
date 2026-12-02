@@ -12,7 +12,7 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${root}/lib/common.sh"
 [[ -f "${root}/config/host.env" ]] && source "${root}/config/host.env"
 : "${GPU_EXPORTER:=nvidia-smi}"
-: "${GPU_CDI_DEVICE:=nvidia.com/gpu=all}"
+: "${GPU_CDI_DEVICE:=nvidia.com/gpu=${PENNY_GPU_UUID:-GPU-780d3589-9811-40ec-db66-93a9146697f3}}"
 # Bildreferenz kommt aus versions.lock (einzige Quelle der Wahrheit); Digest-Pin
 # nur fuer das nvidia-smi-Bild, dcgm haengt an einem anderen Bestand.
 lock_feld() { awk -F': ' -v f="$1" '$1==f{gsub(/ /,"",$2); print $2; exit}' "${root}/versions.lock" 2>/dev/null || true; }

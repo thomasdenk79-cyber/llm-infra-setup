@@ -195,6 +195,7 @@ provisioniere() {
   need_cmd curl 'pacman -S --noconfirm curl'
   need_cmd python3 'pacman -S --noconfirm python'
   ensure_base_credentials
+  ensure_webui_env
 
   schreibe_unit
   install_units "${unit_name}"
