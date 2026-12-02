@@ -13,6 +13,24 @@ have podman || { log 'podman fehlt. Jetzt ausführen: make install'; exit 1; }
 [[ -f "${root}/config/host.env" ]] && source "${root}/config/host.env"
 : "${PENNY_GPU_UUID:=GPU-780d3589-9811-40ec-db66-93a9146697f3}"
 : "${PENNY_CDI_DEVICE:=nvidia.com/gpu=all}"
+# Ubuntu 24.04 uses Podman 4.9 with the CNI backend by default in some installations.
+# Container-name DNS requires Netavark/Aardvark. Keep this host configuration idempotent.
+podman_conf_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/containers"
+install -d -m 0755 "${podman_conf_dir}"
+podman_conf="${podman_conf_dir}/containers.conf"
+if [[ ! -f "${podman_conf}" ]] || ! grep -qx 'network_backend *= *"netavark"' "${podman_conf}"; then
+  if [[ -f "${podman_conf}" ]]; then
+    cp -p "${podman_conf}" "${podman_conf}.bak.$(date -u +%Y%m%dT%H%M%SZ)"
+  fi
+  cat > "${podman_conf}" <<CONF
+[network]
+network_backend = "netavark"
+CONF
+  chmod 0644 "${podman_conf}"
+fi
+podman info --format '{{.Host.NetworkBackend}}' 2>/dev/null | grep -Fxq netavark \
+  || log 'WARNUNG: Podman zeigt noch nicht Netavark; podman system migrate ausführen.'
+
 retry systemctl --user enable --now podman.socket
 if ! sudo loginctl enable-linger "${USER}"; then
   log 'WARNUNG: linger konnte nicht gesetzt werden. Ohne linger starten die User-Dienste'

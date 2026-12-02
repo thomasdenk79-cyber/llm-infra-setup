@@ -4,6 +4,7 @@ After=llm-observability-network.service loki.service
 
 [Container]
 Image=docker.io/grafana/alloy:v1.10.2
+ContainerName=alloy
 Network=llm-observability.network
 Volume=@CONFIG_ROOT@/config/monitoring/alloy.alloy:/etc/alloy/config.alloy:ro,Z
 Volume=/var/log/journal:/var/log/journal:ro

@@ -21,6 +21,19 @@ Ubuntu/P16 values are supplied by `config/host.env`; scripts must detect the hos
 
 The final row's UUID is typo-safe: use the exact architecture UUID `GPU-780d3589-9811-40ec-db66-93a9146697f3`.
 
+## Podman network backend
+
+Ubuntu/P16 uses Netavark+Aardvark DNS, not CNI. `scripts/30-nvidia-podman.sh` idempotently writes
+`~/.config/containers/containers.conf` with:
+
+```ini
+[network]
+network_backend = "netavark"
+```
+
+Switching backends requires recreating only the `llm-observability` and `llm-inference` networks,
+followed by `podman system migrate`; application images and volumes are retained.
+
 ## Pre-existing validation findings
 
 `make validate` reaches the full repository checks after installing `python-is-python3`. Shellcheck

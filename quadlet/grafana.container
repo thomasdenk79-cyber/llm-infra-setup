@@ -4,6 +4,7 @@ After=llm-observability-network.service prometheus.service loki.service
 
 [Container]
 Image=docker.io/grafana/grafana:12.1.1
+ContainerName=grafana
 Network=llm-observability.network
 PublishPort=127.0.0.1:3000:3000
 Volume=%h/.local/share/llm-infra/grafana:/var/lib/grafana:Z,U
