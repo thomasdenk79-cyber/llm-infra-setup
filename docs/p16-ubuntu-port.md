@@ -20,3 +20,15 @@ Ubuntu/P16 values are supplied by `config/host.env`; scripts must detect the hos
 - Mutable data root: `~/.local/share/llm-infra`
 
 The final row's UUID is typo-safe: use the exact architecture UUID `GPU-780d3589-9811-40ec-db66-93a9146697f3`.
+
+## Pre-existing validation findings
+
+`make validate` reaches the full repository checks after installing `python-is-python3`. Shellcheck
+still reports existing findings in files not changed for this lane: `scripts/46-ensure-swap.sh:81`
+(SC2034), `scripts/60-install-gateway.sh:26` (SC1090), `scripts/60-install-homepage.sh:170`
+(SC2155), `scripts/64-setup-open-webui-account.sh:92` (SC2168), `scripts/75-setup-local-dns.sh:44,49`
+(SC2206), `scripts/crashguard.sh:67,276` (SC2034), `scripts/litellm-failover-drill.sh:46,61`
+(SC1090, SC2034), `scripts/litellm-watchdog.sh:46,94` (SC1090, SC2034), and
+`scripts/setup-qwen-pennyroyal.sh:101` (SC2033). Existing findings also remain in
+`lib/secrets.sh:45,146` (SC2120, SC2034). One finding is in a touched file,
+`scripts/60-install-open-webui.sh:424` (SC2034), but is pre-existing and outside this lane's change.
