@@ -1,5 +1,13 @@
 # Agentenleitfaden fuer dieses Repository
 
+## LUNI-Bootstrap
+
+Zuerst `~/work/luni-base/AGENTS.md` lesen. Danach
+`~/work/luni-knowledge-as-code/AGENTS.md` und
+`~/work/luni-knowledge-as-code/docs/agent-start.md` fuer gemeinsames Gedächtnis und
+Wissensnavigation verwenden. Die nachfolgenden Repository-Regeln gelten fuer dieses
+Projekt.
+
 ## Zweck
 
 Versionierte Quelle der Wahrheit fuer die lokale LLM-Infrastruktur: CachyOS/Arch,
