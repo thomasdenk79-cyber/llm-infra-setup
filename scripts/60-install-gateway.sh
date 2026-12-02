@@ -89,7 +89,6 @@ Wants=llm-inference-network.service
 Image=${LITELLM_IMAGE}
 ContainerName=litellm
 Network=llm-inference.network
-NetworkAlias=litellm
 PublishPort=127.0.0.1:${LITELLM_PORT}:4000
 EnvironmentFile=%h/.config/llm-infra/litellm.env
 Environment=LITELLM_CONFIG=/etc/litellm/config.yaml

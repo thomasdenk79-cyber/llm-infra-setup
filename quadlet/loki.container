@@ -5,7 +5,6 @@ After=llm-observability-network.service
 [Container]
 Image=docker.io/grafana/loki:3.5.2
 Network=llm-observability.network
-NetworkAlias=loki
 PublishPort=127.0.0.1:3100:3100
 Volume=%h/.local/share/llm-infra/loki:/loki:Z,U
 Volume=@CONFIG_ROOT@/config/monitoring/loki.yml:/etc/loki/config.yml:ro,Z

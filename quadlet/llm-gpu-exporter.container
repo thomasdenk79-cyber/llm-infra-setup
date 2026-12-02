@@ -8,7 +8,7 @@ Image=docker.io/utkuozdemir/nvidia_gpu_exporter:1.4.0@sha256:01e0fddcf9fb6594154
 ContainerName=llm-gpu-exporter
 Network=llm-observability.network
 PublishPort=127.0.0.1:9835:9835
-AddDevice=nvidia.com/gpu=all
+AddDevice=nvidia.com/gpu=GPU-780d3589-9811-40ec-db66-93a9146697f3
 Exec=--web.listen-address=0.0.0.0:9835
 
 [Service]

@@ -8,7 +8,6 @@ After=llm-observability-network.service
 [Container]
 Image=docker.io/prom/alertmanager:v0.27.0
 Network=llm-observability.network
-NetworkAlias=alertmanager
 PublishPort=127.0.0.1:9093:9093
 Volume=%h/.local/share/llm-infra/alertmanager:/alertmanager:Z,U
 Volume=@CONFIG_ROOT@/config/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z
