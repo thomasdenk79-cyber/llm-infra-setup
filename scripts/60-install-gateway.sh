@@ -89,6 +89,7 @@ Wants=llm-inference-network.service
 Image=${LITELLM_IMAGE}
 ContainerName=litellm
 Network=llm-inference.network
+PodmanArgs=--add-host=litellm-postgres:10.89.0.7
 PublishPort=127.0.0.1:${LITELLM_PORT}:4000
 EnvironmentFile=%h/.config/llm-infra/litellm.env
 Environment=LITELLM_CONFIG=/etc/litellm/config.yaml
