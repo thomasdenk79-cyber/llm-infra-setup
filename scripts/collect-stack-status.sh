@@ -255,7 +255,11 @@ try:
 except Exception:
     eintraege = []
 for e in eintraege if isinstance(eintraege, list) else [eintraege]:
-    feld = lambda k, d="-": str(e.get(k, d)).replace('"', "'")[:180]
+    def feld(k, d="-", e=e):
+        v = e.get(k)
+        if v is None or v == "":
+            v = d
+        return str(v).replace('"', "'")[:180]
     print('llm_maintenance_info{service="%s",grund="%s",bis="%s"} 1'
           % (feld("service", "*"), feld("grund", "geplante Arbeiten"), feld("bis")))
 
@@ -298,7 +302,14 @@ if offen > 0:
     schwer = str(status.get("severity") or "warning").replace('"', "'")
     print('llm_incident_open{severity="%s"} 1' % schwer)
 for e in status.get("vorfalle") or []:
-    f = lambda k, d="-": str(e.get(k, d)).replace('"', "'")[:180]
+    # Achtung: e.get(k, d) liefert None, wenn der Schluessel mit null existiert
+    # (JSON null) - das wurde frueher als Wort "None" ins Label gerendert.
+    # None/leer faellt jetzt auf den Default zurueck.
+    def f(k, d="-", e=e):
+        v = e.get(k)
+        if v is None or v == "":
+            v = d
+        return str(v).replace('"', "'")[:180]
     print('llm_incident_info{ticket="%s",alertname="%s",service="%s",phase="%s",'
           'kundenservice="%s",schwergrad="%s",zuversicht="%s",eta_art="%s",eta_text="%s",'
           'kommunikation="%s",freigabe="%s"} 1'
