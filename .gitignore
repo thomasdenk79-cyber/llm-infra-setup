@@ -28,3 +28,7 @@ config/homepage/logs/
 # Arbeitslisten (todo-*.md) sind davon ausgenommen.
 .omo-work/*
 !.omo-work/todo-*.md
+
+*.bak-*
+=42
+uv.lock

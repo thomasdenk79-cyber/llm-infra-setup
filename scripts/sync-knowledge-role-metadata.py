@@ -12,7 +12,7 @@ with psycopg.connect(os.environ['DATABASE_URL']) as conn:
   elif owner: role='edi-3rd-ops'
   elif team=='luni': role='edi-3rd-dev'
   else: continue
-  values={'knowledge_role':role,'knowledge_tenants':['luni-private'],'knowledge_identity':'group' if str(alias or '').startswith('knowledge-group-') else 'person'}
+  values={'knowledge_role':role,'knowledge_tenants':['luni-private','edi-business'] if role=='edi-3rd-ops' else ['luni-private'],'knowledge_identity':'group' if str(alias or '').startswith('knowledge-group-') else 'person'}
   if any(meta.get(k)!=v for k,v in values.items()):
    meta.update(values);conn.execute('update "LiteLLM_VerificationToken" set metadata=%s::jsonb where token=%s',(json.dumps(meta),token));changed.append(str(alias))
  conn.commit()
