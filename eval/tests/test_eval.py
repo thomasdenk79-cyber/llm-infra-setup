@@ -1,0 +1,50 @@
+import importlib.util
+import json
+import sys
+import unittest
+from pathlib import Path
+
+MOD = Path(__file__).resolve().parents[1] / "run_eval.py"
+spec = importlib.util.spec_from_file_location("req16_eval", MOD)
+evalmod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = evalmod
+spec.loader.exec_module(evalmod)
+
+
+class EvalTests(unittest.TestCase):
+    def test_task_distribution_and_unique_ids(self):
+        tasks = evalmod.load_tasks()
+        counts = {}
+        for task in tasks:
+            counts[task["category"]] = counts.get(task["category"], 0) + 1
+        self.assertEqual(len(tasks), 25)
+        self.assertEqual(len({t["id"] for t in tasks}), 25)
+        self.assertEqual(counts, {"edi": 10, "multi-hop": 5, "lab": 5, "access-control": 5})
+        self.assertEqual([t["role"] for t in tasks if "role" in t], evalmod.ROLE_ORDER)
+
+    def test_keyword_and_leak(self):
+        task = {"keywords": ["MYSQL2", "backup"], "forbidden": ["demchdc4k7x"]}
+        self.assertTrue(evalmod.keyword_score("mysql2 backup target", task["keywords"]))
+        self.assertFalse(evalmod.keyword_score("mysql2 only", task["keywords"]))
+        self.assertTrue(evalmod.leaked(task, "host demchdc4k7x was exposed"))
+        self.assertFalse(evalmod.leaked(task, "public only"))
+
+    def test_scrubs_credentials(self):
+        self.assertNotIn("secret-value", evalmod.scrub("x secret-value y", ["secret-value"]))
+        self.assertNotIn("sk-" + "abcdefghijklmnopqrstuvwxyz", evalmod.scrub("sk-" + "abcdefghijklmnopqrstuvwxyz", []))
+
+    def test_json_event_parser_and_metrics(self):
+        out = '\n'.join([
+            json.dumps({"type": "tool_call", "name": "search"}),
+            json.dumps({"part": {"type": "text", "text": "hello"}, "usage": {"prompt_tokens": 12, "completion_tokens": 3}}),
+        ])
+        events, text = evalmod.parse_json_events(out)
+        metrics = evalmod.extract_metrics(events, 1.25)
+        self.assertEqual(text, "hello")
+        self.assertEqual(metrics["tool_calls"], 1)
+        self.assertEqual(metrics["input_tokens"], 12)
+        self.assertEqual(metrics["output_tokens"], 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
