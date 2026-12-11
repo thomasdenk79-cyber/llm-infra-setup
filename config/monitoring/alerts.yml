@@ -1,6 +1,22 @@
 # Alarmregeln. Bewusst ruhig gestellt, solange der Kaltstart laeuft: der
 # Runtime benoetigt ~15 Minuten (Gewichte laden, CUDA-Graphen aufwaermen).
 groups:
+  - name: knowledge
+    rules:
+      - alert: KnowledgeIndexStale
+        expr: knowledge_index_head_match == 0 and knowledge_index_commit_lag_seconds > 86400
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Knowledge repository {{ $labels.repository }} is more than 24 hours stale"
+          description: "Run systemctl --user start llm-knowledge-reindex.service and inspect its journal."
+
+      - alert: KnowledgeMcpUnavailable
+        expr: up{job="knowledge-mcp"} == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Knowledge MCP metrics endpoint is unavailable" }
+
   - name: runtime
     rules:
       - alert: RuntimeNichtErreichbar

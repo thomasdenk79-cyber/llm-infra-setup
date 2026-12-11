@@ -92,6 +92,12 @@ scrape_configs:
   #     - targets: ["litellm:4000"]
   #       labels: { service: gateway }
 
+  - job_name: knowledge-mcp
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.containers.internal:8092"]
+        labels: { service: knowledge }
+
   - job_name: loki
     static_configs:
       - targets: ["loki:3100"]
