@@ -186,13 +186,14 @@ mcp_servers:
   knowledge:
     url: http://host.containers.internal:18092/mcp/
     transport: http
-    allow_all_keys: false
+    allow_all_keys: true
     allowed_tools:
       - search_knowledge
       - search_code
       - search_symbols
       - search_repository
       - search_memory
+      - store_memory
       - search_kb
       - get_kb_context
       - get_document
