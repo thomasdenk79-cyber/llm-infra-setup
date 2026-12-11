@@ -3,6 +3,7 @@ set -euo pipefail
 repo=${KNOWLEDGE_CODE_REPO:-/srv/community-repos/hp-npu-openvino}
 config=${KNOWLEDGE_BRIDGE_SCRIPT:-/srv/luni-repos/llm-infra-setup/scripts/llm-mcp-podman-bridge.py}
 install -m 0755 "$config" "$HOME/.local/bin/llm-mcp-podman-bridge.py"
+install -m 0644 "$repo/quadlets/llm-knowledge-mcp.service" "$HOME/.config/systemd/user/llm-knowledge-mcp.service"
 install -m 0644 "$repo/quadlets/llm-knowledge-reindex.service" "$HOME/.config/systemd/user/llm-knowledge-reindex.service"
 install -m 0644 "$repo/quadlets/llm-knowledge-reindex.timer" "$HOME/.config/systemd/user/llm-knowledge-reindex.timer"
 install -m 0644 "$repo/quadlets/llm-knowledge-backup.service" "$HOME/.config/systemd/user/llm-knowledge-backup.service"
