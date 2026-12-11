@@ -48,7 +48,7 @@ async def main() -> None:
     for listen_port, target_port in ROUTES.items():
         server = await asyncio.start_server(
             lambda reader, writer, target=target_port: relay(reader, writer, target),
-            "10.89.0.1",
+            "127.0.0.1",
             listen_port,
         )
         servers.append(server)
