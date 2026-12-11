@@ -1,8 +1,8 @@
 # Oeffentlicher Zugang ueber den Gateway-Rechner (Stand 2026-11-16)
 
 Die Kollegen erreichen den Stapel ausschliesslich ueber Port 443 des Azure-
-Gateway-Rechners `edipoc-gateway.westeurope.cloudapp.azure.com`
-(oeffentliche IP `20.73.54.102`). Auf diesem Rechner hier bleibt alles auf
+Gateway-Rechners `edi-gateway.westeurope.cloudapp.azure.com`
+(oeffentliche IP `20.229.32.191`). Auf diesem Rechner hier bleibt alles auf
 `127.0.0.1` gebunden; nach draussen geht nichts ausser dem ausgehenden
 SSH-Tunnel. Der Tunnel spiegelt LiteLLM (4000), Grafana (3000) und Homepage
 (3002) auf den Loopback des Gateway-Rechners, und der Caddy dort macht fuer
@@ -85,7 +85,7 @@ ls -l ~/.ssh/llm_gateway_tunnel_ed25519 ~/.config/llm-infra/gateway-proxy/team-u
 ## Oeffentliche Routen
 
 Gemessen am 2026-11-16, jeweils per `curl -sk -o /dev/null -w '%{http_code}'`
-gegen `https://edipoc-gateway.westeurope.cloudapp.azure.com`:
+gegen `https://edi-gateway.westeurope.cloudapp.azure.com`:
 
 | Route | Ziel auf dem Gateway | Schutz | Messwert |
 |---|---|---|---|
@@ -94,7 +94,7 @@ gegen `https://edipoc-gateway.westeurope.cloudapp.azure.com`:
 | `/grafana/` | `127.0.0.1:3000` Grafana (Unterpfad) | Basic-Auth pro Person | 401 ohne Zugangsdaten |
 | `/` (restliche Pfade) | `127.0.0.1:3002` Homepage | Basic-Auth pro Person | 401 ohne Zugangsdaten |
 
-Dieselben Antworten liefert die Roh-IP `https://20.73.54.102/...`; sie steht
+Dieselben Antworten liefert die Roh-IP `https://20.229.32.191/...`; sie steht
 als zweite Adresse im Serverblock, dazu `default_sni` (siehe Fehlerfaelle).
 
 Nach dem Anlegen: Schluessel ausgeben und verschluesselt uebergeben, nie im
@@ -137,6 +137,19 @@ Pruefen laesst sich das Modell ohne Aenderung:
 ./scripts/70-setup-gateway-proxy.sh --check
 ./scripts/71-gateway-keys.sh --check
 ```
+
+## Transport and MCP verification
+
+Azure is not a second LiteLLM deployment: Caddy forwards `/mcp` to the p16 LiteLLM
+reverse-SSH listener on Azure loopback `127.0.0.1:4000`. p16 LiteLLM then calls the
+local Knowledge MCP through its container bridge.
+
+The tunnel must detect stale streams after a LiteLLM restart. Keep
+`ServerAliveInterval=10`, `ServerAliveCountMax=3`, `TCPKeepAlive=yes`, and bounded
+Caddy `dial_timeout 1s` / `response_header_timeout 2s`. Verify with ten fresh calls
+from p16; MCP operations must remain below 1 s p95. A direct client path can still
+fail independently at NSG/Zscaler before TLS ServerHello; diagnose that source path
+without changing MCP timeouts.
 
 ## Fehlerfaelle
 
@@ -183,7 +196,7 @@ systemctl --user restart llm-reverse-tunnel.service
 ### Zertifikatswarnung bei der Roh-IP
 
 `tls internal` mit `default_sni` liefert beim Zugriff ueber
-`https://20.73.54.102/` das Zertifikat des DNS-Namens: Warnung wegen
+`https://20.229.32.191/` das Zertifikat des DNS-Namens: Warnung wegen
 Namensabweichung, zusaetzlich stammt es aus Caddys interner CA. Gegenmittel:
 die interne CA auf den Kollegen-Rechnern importieren, oder echtes TLS
 umstellen (`GATEWAY_TLS_MODE=acme` plus `GATEWAY_LE_EMAIL` in
@@ -194,8 +207,8 @@ Zum Nachmessen der vier oeffentlichen Routen:
 ```bash
 for p in /health/liveliness /v1/models / /grafana/; do
   printf '%-22s %s\n' "$p" "$(curl -sk -o /dev/null -w '%{http_code}' \
-    --resolve edipoc-gateway.westeurope.cloudapp.azure.com:443:20.73.54.102 \
-    https://edipoc-gateway.westeurope.cloudapp.azure.com$p)"
+    --resolve edi-gateway.westeurope.cloudapp.azure.com:443:20.229.32.191 \
+    https://edi-gateway.westeurope.cloudapp.azure.com$p)"
 done
 ```
 

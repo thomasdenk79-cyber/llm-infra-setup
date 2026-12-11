@@ -12,7 +12,7 @@ Wants=network-online.target
 # scheinbar laufender Dienst.
 Environment=AUTOSSH_GATETIME=0
 Environment=AUTOSSH_LOGFILE=%h/.local/state/llm-gateway-tunnel.autossh.log
-ExecStart=/usr/bin/autossh -M 0 -N -i @SSH_KEY@ -p @SSH_PORT@ -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=%h/.local/share/llm-infra/ssh/gateway-known_hosts @FORWARDS@ @REMOTE@
+ExecStart=/usr/bin/autossh -M 0 -N -i @SSH_KEY@ -p @SSH_PORT@ -o BatchMode=yes -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o TCPKeepAlive=yes -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=%h/.local/share/llm-infra/ssh/gateway-known_hosts @FORWARDS@ @REMOTE@
 Restart=always
 RestartSec=15
 # autossh schreibt Logdatei und known_hosts; das Verzeichnis muss existieren.

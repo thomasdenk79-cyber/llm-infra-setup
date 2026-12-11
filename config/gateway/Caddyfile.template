@@ -38,7 +38,12 @@ __SITE_ADDRESSES__ {
 
 	@litellm path /v1 /v1/* /mcp /mcp/* /health/liveliness /health/readiness
 	handle @litellm {
-		reverse_proxy 127.0.0.1:__LITELLM_PORT__
+		reverse_proxy 127.0.0.1:__LITELLM_PORT__ {
+			transport http {
+				dial_timeout 1s
+				response_header_timeout 2s
+			}
+		}
 	}
 
 	# Grafana and Homepage remain loopback-only until Caddy basic_auth is available.
