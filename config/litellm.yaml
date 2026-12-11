@@ -191,23 +191,12 @@ mcp_servers:
     extra_headers:
       - Authorization
     allowed_tools:
-      - search_knowledge
-      - search_code
-      - search_symbols
-      - search_repository
-      - search_memory
-      - store_memory
-      - search_kb
-      - get_kb_context
-      - get_document
-      - get_context
-      - find_related_documents
-      - find_dependencies
-      - get_repository_info
-      - get_index_status
-      - get_kb_status
-      - validate_kb
-      - list_knowledge_repositories
+      - ask
+      - search
+      - read
+      - remember
+      - list_sources
+      - refresh
     available_on_public_internet: false
     timeout: 2
 
