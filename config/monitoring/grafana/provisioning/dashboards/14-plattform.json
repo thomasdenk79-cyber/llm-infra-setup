@@ -982,7 +982,7 @@
       "type": "state-timeline",
       "title": "API und Zugang (llm_service_up)",
       "id": 1422,
-      "description": "Gruppe API: litellm (Gateway), litellm-postgres (Gateway-Datenbank), llm-proxy (oeffentlicher Zugang), vllm-forwarder (Weiterleiter ins Inferenz-Netz), reverse-tunnel (Tunnel zur Gateway-VM). reverse-tunnel und vllm-forwarder sind User-Units auf dem Host, keine Container.",
+      "description": "Gruppe API: litellm (Gateway), litellm-postgres (Gateway-Datenbank), litellm/Grafana-Zugang (oeffentlicher Zugang), vllm-forwarder (Weiterleiter ins Inferenz-Netz), reverse-tunnel (Tunnel zur Gateway-VM). reverse-tunnel und vllm-forwarder sind User-Units auf dem Host, keine Container.",
       "datasource": {
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
