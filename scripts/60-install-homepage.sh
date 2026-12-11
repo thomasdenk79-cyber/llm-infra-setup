@@ -53,6 +53,9 @@ source "${root}/lib/units.sh"
 [[ -f "${root}/config/host.env" ]] && source "${root}/config/host.env"
 
 homepage_port=3002   # muss zu PublishPort in der Unit-Datei passen
+# Publish-Adresse fuer das Portal: Loopback (Default) oder 0.0.0.0 fuer LAN-Zugang.
+# In config/host.env als HOMEPAGE_PUBLISH_ADDR setzbar (UFW schuetzt das Netz).
+homepage_publish_addr="${HOMEPAGE_PUBLISH_ADDR:-127.0.0.1}"
 homepage_allowed_hosts="$(printf '%s' "${HOMEPAGE_ALLOWED_HOSTS:-}" | tr -d '[:space:]')"
 if [[ -z "${homepage_allowed_hosts}" ]]; then
   homepage_allowed_hosts="127.0.0.1:${homepage_port},localhost:${homepage_port},homepage.localhost"
@@ -108,7 +111,7 @@ Wants=llm-observability-network.service
 Image=__HOMEPAGE_IMAGE__
 ContainerName=llm-homepage
 Network=llm-observability.network
-PublishPort=127.0.0.1:3002:3000
+PublishPort=__HOMEPAGE_PUBLISH_ADDR__:3002:3000
 # Erlaubte Host-Header: kommen aus config/host.env (HOMEPAGE_ALLOWED_HOSTS).
 # Jeder andere Host antwoordet mit 400 - Pruefung in src/middleware.js der
 # gepinnten Version.
@@ -131,6 +134,7 @@ UNIT
   text="${text//__HOMEPAGE_IMAGE_DIGEST__/${homepage_image_digest}}"
   text="${text//__HOMEPAGE_IMAGE__/${homepage_image}}"
   text="${text//__HOMEPAGE_ALLOWED_HOSTS__/${homepage_allowed_hosts}}"
+  text="${text//__HOMEPAGE_PUBLISH_ADDR__/${homepage_publish_addr}}"
   text="${text//__ICON_BINDS__/${icon_binds}}"
   printf '%s\n' "${text}"
 }

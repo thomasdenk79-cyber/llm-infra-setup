@@ -25,7 +25,7 @@
 #     Rechner soll ohne CDN auskommen.
 title: LUNI Mission Control
 subtitle: Selbst verwaltete LLM-Plattform · rootless Podman · RTX PRO 6000
-description: Beobachtung und Betrieb des LLM-Stapels auf diesem Rechner
+description: Beobachtung und Betrieb des LLM-Stapels auf P16 und der Kanten-Inferenz auf dem HP
 language: de
 theme: dark
 color: slate
@@ -35,10 +35,10 @@ blockStyle: refined
 statusStyle: dot
 useEqualHeights: true
 fullWidth: true
-maxGroupColumns: 9
+maxGroupColumns: 10
 favicon: /icons/luni-moon.svg
 footer:
-  bottom: "LUNI Mission Control · Laufzeit flash-next-v3 auf RTX PRO 6000 Blackwell · Zahlen live aus Prometheus (jobs vllm, gpu, node) · Dashboards: https://grafana.localhost/grafana/ · Anleitung: https://homepage.localhost/anleitung/"
+  bottom: "LUNI Mission Control · Laufzeiten: flash-next (P16, RTX PRO 6000 Blackwell) + Basalt/Qwen4-35B-A3B (HP) · Zahlen live aus Prometheus (jobs vllm, basalt, gpu, node) · Dashboards: http://P16.local:3000/grafana/"
 # layout: Reihenfolge der Schluessel = Reihenfolge der Tabs und Gruppen.
 #
 # WICHTIG: jeder Schluessel muss EXAKT dem Gruppennamen in services.yaml
@@ -57,7 +57,7 @@ layout:
   KPI-Band:
     tab: Dashboard
     style: row
-    columns: 9
+    columns: 10
   Chart-Zeile:
     tab: Dashboard
     style: row

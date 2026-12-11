@@ -6,7 +6,7 @@ After=llm-observability-network.service
 Image=docker.io/amir20/dozzle:v8.14.7
 ContainerName=dozzle
 Network=llm-observability.network
-PublishPort=127.0.0.1:8080:8080
+PublishPort=0.0.0.0:8080:8080
 Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
 
 [Service]

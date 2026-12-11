@@ -10,11 +10,11 @@ Wants=llm-observability-network.service
 Image=ghcr.io/gethomepage/homepage@sha256:3e38fe788223cb46a3ce1f046ef11667b40f7707fdca0dcbfa3f86c5c42bf1e8
 ContainerName=llm-homepage
 Network=llm-observability.network
-PublishPort=127.0.0.1:3002:3000
+PublishPort=0.0.0.0:3002:3000
 # Erlaubte Host-Header: kommen aus config/host.env (HOMEPAGE_ALLOWED_HOSTS).
 # Jeder andere Host antwoordet mit 400 - Pruefung in src/middleware.js der
 # gepinnten Version.
-Environment=HOMEPAGE_ALLOWED_HOSTS=127.0.0.1:3002,localhost:3002,homepage.localhost,homepage.cachyos-x8664
+Environment=HOMEPAGE_ALLOWED_HOSTS=127.0.0.1:3002,localhost:3002,homepage.localhost,192.168.0.203:3002,192.168.0.203,P16:3002,P16,P16.local:3002,P16.local,p16.local:3002,p16.local
 Volume=%h/.config/llm-infra/homepage:/app/config:Z,U
 # Symbole einzeln in den public-Ordner des Containers (read-only). Kacheln
 # verweisen auf /icons/<datei>. Ein Bind auf /app/public als Ganzes waere

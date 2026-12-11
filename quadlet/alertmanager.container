@@ -9,7 +9,7 @@ After=llm-observability-network.service
 Image=docker.io/prom/alertmanager:v0.27.0
 ContainerName=alertmanager
 Network=llm-observability.network
-PublishPort=127.0.0.1:9093:9093
+PublishPort=0.0.0.0:9093:9093
 Volume=%h/.local/share/llm-infra/alertmanager:/alertmanager:Z,U
 Volume=@CONFIG_ROOT@/config/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z
 Exec=--config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager --web.listen-address=0.0.0.0:9093

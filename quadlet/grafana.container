@@ -6,7 +6,7 @@ After=llm-observability-network.service prometheus.service loki.service
 Image=docker.io/grafana/grafana:12.1.1
 ContainerName=grafana
 Network=llm-observability.network
-PublishPort=127.0.0.1:3000:3000
+PublishPort=0.0.0.0:3000:3000
 Volume=%h/.local/share/llm-infra/grafana:/var/lib/grafana:Z,U
 Volume=@CONFIG_ROOT@/config/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro,Z
 # Anonymes Lesen, Rollenzuschnitt und Einbettung stehen vollständig in

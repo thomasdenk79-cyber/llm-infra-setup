@@ -10,7 +10,7 @@ Image=docker.io/prom/prometheus:v3.5.0
 ContainerName=prometheus
 Network=llm-observability.network
 Network=llm-inference.network
-PublishPort=127.0.0.1:9090:9090
+PublishPort=0.0.0.0:9090:9090
 Volume=%h/.local/share/llm-infra/prometheus:/prometheus:Z,U
 # Der Ordner wird gemountet, nicht die einzelnen Dateien: ein Einzel-Datei-Bindung
 # folgt keinem Inode-Wechsel, und `git pull` tauscht genau diese Dateien aus. Der
