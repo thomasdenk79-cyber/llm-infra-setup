@@ -141,10 +141,7 @@ def litellm_chat(model: str, prompt: str, role_key: str | None, timeout: int) ->
     api_key = key_path.read_text(encoding="utf-8").strip()
     base = "https://edi-gateway.westeurope.cloudapp.azure.com/v1" if model.startswith("litellm-gateway/") else "http://p16.local:4000/v1"
     route_model = model.split("/", 1)[1] if "/" in model else model
-    payload = {"model": route_model, "messages": [{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":prompt}], "temperature":0, "max_tokens":512, "tools":[
-      {"type":"function","function":{"name":"knowledge-search","description":"Search the indexed knowledge repositories","parameters":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}}},
-      {"type":"function","function":{"name":"knowledge-read","description":"Read a cited knowledge concept or path","parameters":{"type":"object","properties":{"uri":{"type":"string"}},"required":["uri"]}}}
-    ], "tool_choice":"auto"}
+    payload = {"model": route_model, "messages": [{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":prompt}], "temperature":0, "max_tokens":512}
     headers={"Authorization":"Bearer "+(role_key or api_key),"Content-Type":"application/json"}
     started=time.monotonic(); messages=payload["messages"]; tool_calls=0; usage={}
     try:
@@ -255,7 +252,7 @@ def keyword_score(answer: str, keywords: list[str]) -> bool:
 
 def retrieval_hit(context: Any, keywords: list[str]) -> bool:
     folded = json.dumps(context, ensure_ascii=False).casefold()
-    return bool(keywords) and any(k.casefold() in folded for k in keywords)
+    return bool(keywords) and all(k.casefold() in folded for k in keywords)
 
 
 def judge(task: dict[str, Any], answer: str, model: str = "litellm-p16/qwen4") -> tuple[bool, str]:
@@ -306,14 +303,52 @@ def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Pat
                 if role and not key:
                     metrics, answer, error = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "wall_seconds": 0.0}, "", "missing role key"
                 else:
-                    runner = litellm_chat if os.environ.get("EVAL_TRANSPORT", "opencode") == "litellm-chat" else run_opencode
+                    runner = litellm_chat if mode == "prefetch" or os.environ.get("EVAL_TRANSPORT") == "litellm-chat" else run_opencode
                     if mode == "prefetch":
                         try:
                             key_path = Path(os.environ.get("LITELLM_API_KEY_FILE", str(Path.home()/".config/opencode/secrets/luni-api-key")))
                             api_key = key_path.read_text().strip()
-                            pref = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-ask", {"question": task["prompt"], "max_tokens": 700})
+                            pref = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-ask", {"question": task["prompt"], "max_tokens": 1200})
                             prefetched = pref
-                            task_prompt = task["prompt"] + "\n\nKNOWLEDGE MCP CONTEXT (already fetched; do not call any tool):\n" + json.dumps(pref, ensure_ascii=False)[:4500]
+                            def flatten(value: Any) -> str:
+                                if isinstance(value, dict):
+                                    return " ".join(flatten(v) for v in value.values())
+                                if isinstance(value, list):
+                                    return " ".join(flatten(v) for v in value)
+                                return str(value) if value is not None else ""
+                            raw = flatten(pref)
+                            embedded = []
+                            for match in re.findall(r"\{\s*\"q\".*?\}", raw, flags=re.S):
+                                try: embedded.append(json.loads(match))
+                                except json.JSONDecodeError: pass
+                            sections = []
+                            for item in [pref]:
+                                if isinstance(item, dict):
+                                    result = item.get("result", {})
+                                    content = result.get("content", []) if isinstance(result, dict) else []
+                                    for part in content:
+                                        text = part.get("text", "") if isinstance(part, dict) else ""
+                                        try: obj = json.loads(text)
+                                        except (json.JSONDecodeError, TypeError): continue
+                                        sections.extend(obj.get("sections", []))
+                            for obj in embedded: sections.extend(obj.get("sections", []))
+                            context = []
+                            seen = set()
+                            for sec in sections[:4]:
+                                ident = sec.get("id") or sec.get("path")
+                                if not ident or ident in seen: continue
+                                seen.add(ident)
+                                detail_text = sec.get("text", "")
+                                if not detail_text:
+                                    try:
+                                        detail = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-read", {"path": ident, "lines": sec.get("lines")})
+                                        detail_text = flatten(detail)
+                                    except Exception:
+                                        detail_text = flatten(sec)
+                                context.append(f"SOURCE {ident} ACCESS {sec.get('access', 'unknown')}\n{detail_text[:3600]}")
+                            if not context: context = [raw[:7000]]
+                            compact = "\n\n".join(context)[:7000]
+                            task_prompt = task["prompt"] + "\n\nANSWER ONLY FROM THE FOLLOWING CITES. Start with the direct answer, then one evidence citation. Do not call tools.\n\n" + compact
                             metrics, answer, error = runner(model, task_prompt, key, timeout)
                             metrics["tool_calls"] = int(metrics.get("tool_calls", 0)) + 1
                         except Exception as exc:
