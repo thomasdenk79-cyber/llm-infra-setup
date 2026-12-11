@@ -39,7 +39,7 @@ eta_fuer() {
     runtime) echo 900 ;;
     litellm|open-webui) echo 60 ;;
     litellm-postgres|loki) echo 45 ;;
-    grafana|prometheus|alloy|alertmanager|llm-proxy|reverse-tunnel) echo 30 ;;
+    grafana|prometheus|alloy|alertmanager|reverse-tunnel) echo 30 ;;
     *) echo 20 ;;
   esac
 }
@@ -70,7 +70,7 @@ epoch_von() {  # RFC3339 -> Sekunde; Nullzeit und Unsinniges -> 0
 # --- Containerdienste --------------------------------------------------------
 # Die Namen sind der Vertrag mit den Grafana-Seiten (spec in .omo-work):
 container_dienste=(grafana prometheus loki alloy alertmanager dozzle homepage
-                   llm-proxy litellm litellm-postgres open-webui wiki
+                   litellm litellm-postgres open-webui 
                    llm-node-exporter llm-gpu-exporter incident-agent)
 for dienst in "${container_dienste[@]}"; do
   IFS=$'\t' read -r state gestartet image <<<"$(container_info "${dienst}")"
@@ -111,6 +111,21 @@ emit "llm_service_info{name=\"runtime\",state=\"probe\",reason=\"HTTP ${code} au
 emit "llm_service_start_time_seconds{name=\"runtime\"} ${start_epoch}"
 emit "llm_service_downtime_estimate_seconds{name=\"runtime\"} ${schaetzung}"
 
+# --- Basalt (Kanten-Inferenz auf dem HP) -----------------------------------------------
+# Qwen4-35B-A3B laeuft auf einem anderen Rechner (HP). Messung wie bei der
+# Laufzeit: 200 auf /health gilt als betriebsbereit. Adresseuebersteuerung ueber
+# BASALT_URL in config/host.env.
+BASALT_URL="${BASALT_URL:-http://192.168.0.93:8080}"
+code="$(curl -s -o /dev/null -m 3 -w '%{http_code}' "${BASALT_URL}/health" 2>/dev/null || echo 000)"
+up=0; [[ "${code}" == "200" ]] && up=1
+start_epoch=0
+schaetzung=0
+[[ "${up}" == 0 ]] && schaetzung="$(eta_fuer basalt)"
+emit "llm_service_up{name=\"basalt\"} ${up}"
+emit "llm_service_info{name=\"basalt\",state=\"probe\",reason=\"HTTP ${code} auf ${BASALT_URL}/health\",image=\"HP / Qwen4-35B-A3B\"} 1"
+emit "llm_service_start_time_seconds{name=\"basalt\"} ${start_epoch}"
+emit "llm_service_downtime_estimate_seconds{name=\"basalt\"} ${schaetzung}"
+
 # --- User-Units ohne Container ------------------------------------------------
 for paar in "vllm-forwarder:llm-vllm-forwarder" "reverse-tunnel:llm-reverse-tunnel"; do
   dienst="${paar%%:*}"; unit="${paar##*:}"
@@ -145,6 +160,7 @@ ende_punkte=(
   "grafana|http://127.0.0.1:${LLM_GRAFANA_PORT:-3000}/grafana/api/health"
   "prometheus|http://127.0.0.1:9090/-/healthy"
   "loki|http://127.0.0.1:3100/ready"
+  "basalt|${BASALT_URL:-http://192.168.0.93:8080}/health"
 )
 for paar in "${ende_punkte[@]}"; do
   name="${paar%%|*}"; url="${paar##*|}"

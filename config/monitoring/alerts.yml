@@ -14,6 +14,14 @@ groups:
             das normal. Sonst erst der Weiterleiter (er stellt die Metriken ins
             Inferenz-Netz): ./scripts/73-setup-vllm-forwarder.sh --check, dann
             podman logs --tail 120 flash-next-v3
+      - alert: BasaltNichtErreichbar
+        expr: up{job="basalt"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Basalt (Qwen4-35B-A3B auf dem HP) antwortet nicht auf /metrics"
+          description: "Scrape-Ziel 192.168.0.93:8080 down. Prozess und Firewall (8080) auf dem HP pruefen."
 
       - alert: RuntimeOhneFortschritt
         expr: |
@@ -97,7 +105,7 @@ groups:
           description: "systemctl --user status llm-infra-collect-facts.timer"
 
       - alert: BeobachtungZieltNicht
-        expr: up{job=~"node|gpu|loki|vllm|grafana|alloy|alertmanager|cadvisor|caddy|incident-agent|prometheus|litellm-liveliness"} == 0
+        expr: up{job=~"node|gpu|loki|vllm|grafana|alloy|alertmanager|cadvisor|incident-agent|prometheus|litellm-liveliness"} == 0
         for: 10m
         labels: { severity: warning }
         annotations: { summary: "Target {{ $labels.job }} wird nicht erreicht" }

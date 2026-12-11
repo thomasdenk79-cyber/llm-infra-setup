@@ -1290,7 +1290,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Vorhersage (spekulative Ausfuehrung)",
+      "title": "Vorhersage (spekulative Ausfuehrung, SGLang)",
       "description": "Je hoeher, desto mehr geschriebene Token pro GPU-Schritt. Sinkende Werte erklaeren langsame Messungen. (vLLM-Zaehler; bei SGLang-Runtime bewusst leer.)",
       "id": 2672,
       "datasource": {
@@ -1305,7 +1305,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "min": null,
           "max": null,
           "custom": {
@@ -1343,15 +1343,13 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_total{job=\"vllm\",instance=~\"$instance\"}[15m])) / clamp_min(sum(rate(vllm:spec_decode_num_drafts_total{job=\"vllm\",instance=~\"$instance\"}[15m])), 0.001)",
-          "legendFormat": "akzeptierte Token pro Rechenschritt",
-          "instant": false
+          "expr": "avg(sglang:spec_accept_length{job=\"vllm\",instance=~\"$instance\"})",
+          "legendFormat": "Akzeptlaenge (Token/Step)"
         },
         {
           "refId": "B",
-          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_total{job=\"vllm\",instance=~\"$instance\"}[15m])) / clamp_min(sum(rate(vllm:spec_decode_num_draft_tokens_total{job=\"vllm\",instance=~\"$instance\"}[15m])), 0.001)",
-          "legendFormat": "Akzeptanzrate",
-          "instant": false
+          "expr": "avg(sglang:spec_accept_rate{job=\"vllm\",instance=~\"$instance\"})",
+          "legendFormat": "Akzeptanzrate"
         }
       ]
     },
@@ -2083,7 +2081,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"containerlogs\", container=~\"(qwen38.*|flash-next.*|pennyroyal.*|sglang.*)\"}",
+          "expr": "{job=\"containerlogs\", container=~\"(qwen38.*|flash-next.*|pennyroyal.*|sglang.*|speedy.*)\"}",
           "queryType": "range",
           "datasource": {
             "type": "loki",

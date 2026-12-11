@@ -128,37 +128,50 @@ scrape_configs:
   # Metrikziel (Regel in AGENTS.md). Scrape gegen den Container-Namen: Prometheus
   # haengt in denselben Podman-Netzen wie llm-proxy, der Host-Loopback waere ihm
   # bei rootless Podman verschlossen. Der Port 8080 ist nicht veroeffentlicht.
-  - job_name: caddy
-    static_configs:
-      - targets: ["llm-proxy:8080"]
-        labels: { service: proxy }
-
-  # LUNI-Delta (2026-11-17): inference runtime metrics, scraped directly on the
-  # stable runtime port 30000 via the host gateway (AddHost=
-  # host.containers.internal:host-gateway). Requires the runtime to bind
-  # 0.0.0.0 (SGLang launcher does; ufw limits 30000 to the LAN). The job name
-  # "vllm" is kept stable for dashboards/alerts regardless of runtime (vLLM or
-  # SGLang); runtime-compat.yml maps sglang:* onto the vllm:* names.
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   - job_name: caddy
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]     static_configs:
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]       - targets: ["llm-proxy:8080"]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]         labels: { service: proxy }
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # LUNI-Delta (2026-11-17): inference runtime metrics, scraped directly on the
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # stable runtime port 30000 via the host gateway (AddHost=
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # host.containers.internal:host-gateway). Requires the runtime to bind
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # 0.0.0.0 (SGLang launcher does; ufw limits 30000 to the LAN). The job name
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # "vllm" is kept stable for dashboards/alerts regardless of runtime (vLLM or
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # SGLang); runtime-compat.yml maps sglang:* onto the vllm:* names.
   - job_name: vllm
     metrics_path: /metrics
     scrape_interval: 15s
     static_configs:
-      - targets: ["host.containers.internal:30000"]
+      - targets: ["host.containers.internal:30001"]  # via llm-vllm-forwarder (73-setup-vllm-forwarder.sh); Runtime hoert nur 127.0.0.1:30000
 
   # P16 CachyOS LAB: Host- und DB-Metriken aus eigenen Exportern. Die Ports
   # sind in der P16-UFW nur fuer 192.168.0.198 (diesen Host) freigegeben.
   # Betreiber und Secrets: ora2pg-cachyos-infra-setup/scripts/db-exporters.sh.
-  - job_name: p16-node
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   - job_name: p16-node
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]     static_configs:
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]       - targets: ["192.168.0.123:9100"]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]         labels: { host: p16-cachyos, service: host }
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   - job_name: p16-postgres
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]     static_configs:
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]       - targets: ["192.168.0.123:9187"]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]         labels: { host: p16-cachyos, service: postgres-lab }
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   - job_name: p16-oracle
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]     static_configs:
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]       - targets: ["192.168.0.123:9161"]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]         labels: { host: p16-cachyos, service: oracle-lab }
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # Basalt (Qwen4-35B-A3B edge inference) laeuft auf dem HP. Seine /metrics
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # liefert standardmaessig JSON; erst ?format=prometheus liefert das
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # Prometheus-Textformat (Content-Type text/plain version=0.0.4). Target ist
+# [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # die HP-LAN-Adresse; P16 reacht 192.168.0.93:8080 direkt (gemessen 200).
+  - job_name: basalt
+    metrics_path: /metrics
+    params:
+      format: [prometheus]
+    scrape_interval: 15s
     static_configs:
-      - targets: ["192.168.0.123:9100"]
-        labels: { host: p16-cachyos, service: host }
-
-  - job_name: p16-postgres
-    static_configs:
-      - targets: ["192.168.0.123:9187"]
-        labels: { host: p16-cachyos, service: postgres-lab }
-
-  - job_name: p16-oracle
-    static_configs:
-      - targets: ["192.168.0.123:9161"]
-        labels: { host: p16-cachyos, service: oracle-lab }
+      - targets: ["192.168.0.93:8080"]
+        labels: { host: hp, service: basalt }

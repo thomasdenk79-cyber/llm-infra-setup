@@ -259,7 +259,7 @@
     {
       "id": 1006,
       "type": "stat",
-      "title": "Spekulative Akzeptlaenge",
+      "title": "Spekulative Akzeptlaenge (SGLang)",
       "description": "Mittlere Anzahl akzeptierter Token je Verifikations-Schritt (accept_len).",
       "datasource": {
         "type": "prometheus",
@@ -308,7 +308,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_total[15m])) / clamp_min(sum(rate(vllm:spec_decode_num_drafts_total[15m])), 0.001)"
+          "expr": "avg(sglang:spec_accept_length{job=\"vllm\"})",
+          "instant": true
         }
       ]
     },

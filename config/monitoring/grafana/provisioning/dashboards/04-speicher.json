@@ -52,8 +52,8 @@
     },
     {
       "type": "timeseries",
-      "title": "NVMe-Zustand",
-      "description": "Abnutzung ueber 90 % oder Reserve unter 10 %: Backup machen und Ersatz planen.",
+      "title": "Dateisysteme: Belegung in Prozent",
+      "description": "Node-Exporter: belegter Anteil je Mountpoint (tmpfs/overlay ausgeschlossen)",
       "id": 56624,
       "datasource": {
         "type": "prometheus",
@@ -67,7 +67,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "percent",
           "min": null,
           "max": null,
           "custom": {
@@ -105,28 +105,15 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "llm_smart_temperature_celsius",
-          "legendFormat": "Temperatur {{device}}",
-          "instant": false
-        },
-        {
-          "refId": "B",
-          "expr": "llm_smart_percentage_used",
-          "legendFormat": "Abnutzung % {{device}}",
-          "instant": false
-        },
-        {
-          "refId": "C",
-          "expr": "llm_smart_available_spare",
-          "legendFormat": "Reserve % {{device}}",
-          "instant": false
+          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node\",fstype!~\"tmpfs|overlay|squashfs|ramfs\"} / node_filesystem_size_bytes{job=\"node\",fstype!~\"tmpfs|overlay|squashfs|ramfs\"})",
+          "legendFormat": "{{mountpoint}}"
         }
       ]
     },
     {
       "type": "timeseries",
-      "title": "Modell auf der Platte",
-      "description": "Unvollstaendige Dateien > 0 heisst: der Download wurde abgebrochen (make model setzt fort). Die PLE-Datei existiert auf diesem Rechner nicht, sie waere in der ausgeklappten Zeile unten richtig.",
+      "title": "Festplatten I/O (Ge- und Schreibrate)",
+      "description": "Node-Exporter: Durchsatz je Geraet ueber 5 Minuten",
       "id": 61422,
       "datasource": {
         "type": "prometheus",
@@ -140,7 +127,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "Bps",
           "min": null,
           "max": null,
           "custom": {
@@ -177,15 +164,13 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "llm_model_shard_files",
-          "legendFormat": "Modelldateien",
-          "instant": false
+          "expr": "rate(node_disk_read_bytes_total{job=\"node\"}[5m])",
+          "legendFormat": "lesen {{device}}"
         },
         {
           "refId": "B",
-          "expr": "llm_model_incomplete_files",
-          "legendFormat": "unvollstaendige Dateien",
-          "instant": false
+          "expr": "rate(node_disk_written_bytes_total{job=\"node\"}[5m])",
+          "legendFormat": "schreiben {{device}}"
         }
       ]
     },
