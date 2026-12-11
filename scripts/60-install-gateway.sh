@@ -37,6 +37,8 @@ secrets_file="${LLM_INFRA_SECRETS_DIR:-${HOME}/.config/llm-infra}/gateway.env"
 : "${BONSAI_BASE_URL:=http://bonsai.unreachable.invalid:8082/v1}"
 : "${BONSAI_API_KEY:=sk-local-bonsai}"
 : "${FLASH_NEXT_API_KEY:=sk-local-vllm}"
+: "${HP_QWEN4_API_BASE:=http://hp.local:8080/v1}"
+: "${HP_QWEN4_API_KEY:=sk-local-hp-qwen4}"
 : "${BONSAI_BASE_URL:=http://bonsai:8082/v1}"
 
 unit_file="${UNIT_DIR}/litellm.container"
@@ -54,7 +56,7 @@ fi
 # FLASH_NEXT_* sind keine Geheimnisse (lokale Runtime ohne Authentifizierung),
 # gehoren aber zur selben Datei, damit Container und Clients gleichziehen.
 if [[ -d "$(dirname -- "$secrets_file")" ]]; then
-  for pair in "FLASH_NEXT_API_BASE=${FLASH_NEXT_API_BASE}" "FLASH_NEXT_API_KEY=${FLASH_NEXT_API_KEY}" "BONSAI_BASE_URL=${BONSAI_BASE_URL}" "BONSAI_API_KEY=${BONSAI_API_KEY}"; do
+  for pair in "FLASH_NEXT_API_BASE=${FLASH_NEXT_API_BASE}" "FLASH_NEXT_API_KEY=${FLASH_NEXT_API_KEY}" "BONSAI_BASE_URL=${BONSAI_BASE_URL}" "BONSAI_API_KEY=${BONSAI_API_KEY}" "HP_QWEN4_API_BASE=${HP_QWEN4_API_BASE}" "HP_QWEN4_API_KEY=${HP_QWEN4_API_KEY}"; do
     key="${pair%%=*}"
     grep -q "^${key}=" "$secrets_file" 2>/dev/null && continue
     printf '%s\n' "$pair" >> "$secrets_file"
@@ -89,8 +91,7 @@ Wants=llm-inference-network.service
 Image=${LITELLM_IMAGE}
 ContainerName=litellm
 Network=llm-inference.network
-PodmanArgs=--add-host=litellm-postgres:10.89.0.7
-PublishPort=127.0.0.1:${LITELLM_PORT}:4000
+PublishPort=0.0.0.0:${LITELLM_PORT}:4000
 EnvironmentFile=%h/.config/llm-infra/litellm.env
 Environment=LITELLM_CONFIG=/etc/litellm/config.yaml
 # Kuerzt Python-Stacktraces im stdout-Log (LiteLLM trunciert Logs ueber diese
@@ -135,6 +136,18 @@ cat > "$root/config/litellm.yaml" <<'YAML'
 # kostete jede Anfrage ~22 s, weil bei nur einem Deployment pro Modellname nie
 # ein Cooldown greift. Fehler -> sofort naechste Stufe (<1 s).
 model_list:
+  - model_name: qwen4
+    model_info:
+      max_input_tokens: 262144
+      max_output_tokens: 65536
+    litellm_params:
+      model: openai/Qwen4-35B-A3B
+      api_base: http://192.168.0.93:8080/v1
+      api_key: sk-local-hp-qwen4
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+
   - model_name: qwen3.8-flash-next
     model_info:
       max_input_tokens: 524288
@@ -286,6 +299,21 @@ model_list:
       model: openai/qwen-3.8-27b
       api_base: https://api.siemens.com/llm/v1
       api_key: "os.environ/SIEMENS_LLM_API_KEY"
+
+
+mcp_servers:
+  local_ai:
+    url: http://host.containers.internal:18091/mcp/
+    transport: http
+    allow_all_keys: true
+    available_on_public_internet: false
+    timeout: 60
+  knowledge:
+    url: http://host.containers.internal:18092/mcp/
+    transport: http
+    allow_all_keys: true
+    available_on_public_internet: false
+    timeout: 60
 
 router_settings:
   num_retries: 3

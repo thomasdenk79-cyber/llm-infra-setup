@@ -16,6 +16,7 @@ if [[ "${1:-}" == "--check" ]]; then
 fi
 run "${root}/scripts/63-install-postgres.sh"
 run "${root}/scripts/60-install-gateway.sh"
+run "${root}/scripts/77-setup-mcp-podman-bridge.sh"
 run "${root}/scripts/60-install-open-webui.sh"
 run "${root}/scripts/60-install-homepage.sh"
 run "${root}/scripts/60-install-wiki.sh"

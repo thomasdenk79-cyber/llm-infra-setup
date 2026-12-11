@@ -60,6 +60,7 @@ prepare_wsl_storage
 run "${root}/scripts/50-install-pennyroyal.sh"
 run "${root}/scripts/63-install-postgres.sh"
 run "${root}/scripts/60-install-gateway.sh"
+run "${root}/scripts/77-setup-mcp-podman-bridge.sh"
 run "${root}/scripts/60-install-open-webui.sh"
 run "${root}/scripts/60-install-homepage.sh"
 run "${root}/scripts/60-install-monitoring.sh"

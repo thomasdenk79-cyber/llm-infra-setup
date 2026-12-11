@@ -118,7 +118,7 @@ permitlisten_options() {
   for port in "${GATEWAY_LITELLM_PORT}" "${GATEWAY_GRAFANA_PORT}" "${GATEWAY_HOMEPAGE_PORT}"; do
     p+=("permitlisten=\"127.0.0.1:${port}\"")
   done
-  printf 'restrict,port-forwarding,no-agent-forwarding,no-X11-forwarding,%s' "$(IFS=,; echo "${p[*]}")"
+  printf 'port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty,%s' "$(IFS=,; echo "${p[*]}")"
 }
 
 # authorized_keys-Zeile fuer unseren Schluessel setzen: gleiche Comment-Zeile

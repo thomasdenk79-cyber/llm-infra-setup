@@ -36,27 +36,13 @@ __SITE_ADDRESSES__ {
 		file_server
 	}
 
-	@litellm path /v1 /v1/* /health/liveliness /health/readiness
+	@litellm path /v1 /v1/* /mcp /mcp/* /health/liveliness /health/readiness
 	handle @litellm {
 		reverse_proxy 127.0.0.1:__LITELLM_PORT__
 	}
 
-	@grafana path /grafana /grafana/*
-	handle @grafana {
-		basic_auth {
-__TEAM_USERS__
-		}
-		reverse_proxy 127.0.0.1:__GRAFANA_PORT__ {
-			header_up X-Forwarded-Prefix /grafana
-		}
-	}
-
+	# Grafana and Homepage remain loopback-only until Caddy basic_auth is available.
 	handle {
-		basic_auth {
-__TEAM_USERS__
-		}
-		reverse_proxy 127.0.0.1:__HOMEPAGE_PORT__ {
-			header_up Host {upstream_hostport}
-		}
+		respond "LUNI Gateway" 200
 	}
 }

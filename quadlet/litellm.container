@@ -8,8 +8,7 @@ Wants=llm-inference-network.service
 Image=docker.litellm.ai/berriai/litellm:v1.105.0
 ContainerName=litellm
 Network=llm-inference.network
-PodmanArgs=--add-host=litellm-postgres:10.89.0.7
-PublishPort=127.0.0.1:4000:4000
+PublishPort=0.0.0.0:4000:4000
 EnvironmentFile=%h/.config/llm-infra/litellm.env
 Environment=LITELLM_CONFIG=/etc/litellm/config.yaml
 # Kuerzt Python-Stacktraces im stdout-Log (LiteLLM trunciert Logs ueber diese
