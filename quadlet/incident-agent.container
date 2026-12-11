@@ -4,7 +4,7 @@ Description=llm-infra Incident-Agent (KI-Vorfallsanalyse, Demo)
 After=llm-observability-network.service llm-inference-network.service
 
 [Container]
-Image=docker.io/library/python:3.12-alpine@sha256:a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20
+Image=docker.io/library/python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612
 ContainerName=llm-incident-agent
 Network=llm-observability.network
 Network=llm-inference.network
