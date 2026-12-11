@@ -187,6 +187,9 @@ mcp_servers:
     url: http://host.containers.internal:18092/mcp/
     transport: http
     allow_all_keys: true
+    delegate_auth_to_upstream: true
+    extra_headers:
+      - Authorization
     allowed_tools:
       - search_knowledge
       - search_code
@@ -206,7 +209,7 @@ mcp_servers:
       - validate_kb
       - list_knowledge_repositories
     available_on_public_internet: false
-    timeout: 60
+    timeout: 2
 
 router_settings:
   num_retries: 3
