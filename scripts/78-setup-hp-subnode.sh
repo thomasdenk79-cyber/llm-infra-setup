@@ -52,8 +52,10 @@ port_up() { local c; c=$(curl -s -o /dev/null --max-time 3 -w '%{http_code}' "ht
 # Der Dozzle-Agent spricht gRPC ueber TLS (Dozzle v8.x: internal/agent -
 # eingebettetes Selbstsigniert-Zertifikat, Client mit InsecureSkipVerify).
 # Eine HTTP-Sonde (curl http://...) scheitert daher immer mit "Empty reply",
-# auch wenn der Agent gesund ist. Zu pruefen ist der TLS-Handshake.
-port_up_tls() { echo | timeout 5 openssl s_client -connect "127.0.0.1:$1" >/dev/null 2>&1; }
+# auch wenn der Agent gesund ist. openssl s_client liefert fuer den
+# Handshake NICHTS Verlaessliches als Exit-Code (1 bei Self-Signed und bei
+# totem Port); decisive ist das server-Zertifikat in der Ausgabe.
+port_up_tls() { echo | timeout 5 openssl s_client -connect "127.0.0.1:$1" 2>/dev/null | grep -q 'subject='; }
 
 check_only=0
 [[ "${1:-}" == "--check" ]] && check_only=1
