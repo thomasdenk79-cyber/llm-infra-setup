@@ -13,6 +13,7 @@ SYSTEMD_SRC_DIR="${REPO_ROOT}/systemd"
 INFERENCE_UNITS=(
   llm-inference.network
   litellm-postgres.container
+  litellm-redis.container
   pennyroyal.container
   flash-next.container
   litellm.container

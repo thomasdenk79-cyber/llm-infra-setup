@@ -26,6 +26,7 @@ unter [Architektur](architecture.md), welche Bauteile wie zusammenspielen.
 | [Fehlerbilder](troubleshooting.md) | Meldung -> Ursache -> Befehl |
 | [Geschwindigkeit](performance.md) | Messungen, PCIe-Grenze, richtig messen |
 | [Status](status.md) | was erledigt ist, was offen bleibt |
+| [qwen4-auto HA-Routing](qwen4-auto.md) | Modellroute HP-first/session-sticky, bestaetigt-offline-Failover; [Abnahmebericht](qwen4-auto-report.md) |
 | [Entscheidungen (ADR)](adr/0001-use-rootless-podman.md) | warum etwas so gebaut wurde |
 
 ## Wo die Programme laufen

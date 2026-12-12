@@ -29,6 +29,11 @@ postgres_image: docker.io/library/postgres:16.4
 postgres_image_digest: sha256:9a70e4d1c03a5066080292db2dd95ee3965d3651316e21989fa0935afb8ce8ca
 # Hinweis: 16.4 ist hinter dem aktuellen 16.x zurueck; Anhebung ist eine
 # Betreiberentscheidung (Neustartfenster noetig), Stand siehe CHANGELOG.
+# Dedizierter interner Redis fuer qwen4-auto (Session-Pins + Health-State). Kein
+# oeffentlicher Port; nur im llm-inference-Netz. Digest vom 12.12.2026 gemessen.
+redis: 7.4-alpine
+redis_image: docker.io/library/redis:7.4-alpine
+redis_image_digest: sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
 prometheus: v3.5.0
 node_exporter: v1.8.2
 node_exporter_image: docker.io/prom/node-exporter:v1.8.2

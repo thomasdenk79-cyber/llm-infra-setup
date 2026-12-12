@@ -3,6 +3,7 @@
 #
 #   ./scripts/71-gateway-keys.sh --list                   Keys auflisten
 #   ./scripts/71-gateway-keys.sh --issue NAME             Schluessel anlegen
+#   ./scripts/71-gateway-keys.sh --issue-qwen4-auto       Dedizierten Service-Schluessel fuer qwen4-auto
 #   ./scripts/71-gateway-keys.sh --revoke KEYID           Schluessel sperren
 #   ./scripts/71-gateway-keys.sh --check                  Gateway und DB prüfen
 #
@@ -125,6 +126,44 @@ Uebergeben per verschluesseltem Kanal, nicht im Chat-Verlauf.
 MSG
     ;;
 
+  --issue-qwen4-auto)
+    # Dedizierter Service-Schluessel fuer die Modellgruppe qwen4-auto.
+    #
+    # Warum ein eigener Schluessel? LiteLLM liest disable_fallbacks pro Request
+    # aus der Schluessel-Metadata, BEVOR das Routing laeuft. Nur so ist der
+    # native order-/Gruppen-Fallback fuer qwen4-auto vollstaendig abgeschaltet:
+    # ein 429, 400, ein Timeout oder ein Verbindungsfehler auf HP darf nicht
+    # automatisch nach Ada drueberfallen (R09-R11). Das Failover erfolgt
+    # ausschliesslich über die HA-Callback-Datei (bestaetigt-offline, Repin erst
+    # nach erfolgreichem Ersatzrequest).
+    #
+    # Der Schluessel ist auf qwen4-auto begrenzt (models), damit disable_fallbacks
+    # keine anderen Modellgruppen betrifft: qwen4/standard-* behalten
+    # ihre konfigurierten Faellketten ueber die personengebundenen Schluessel.
+    require_gateway
+    ensure_team
+    body="$(TEAM="${key_team}" RPM="${rpm_limit}" TOK="${max_tokens}" python3 -c 'import json,os
+print(json.dumps({"key_alias": "qwen4-auto", "user_id": "qwen4-auto",
+                  "team_id": os.environ["TEAM"], "rpm_limit": int(os.environ["RPM"]),
+                  "max_tokens": int(os.environ["TOK"]), "duration": "365d",
+                  "models": ["qwen4-auto"],
+                  "metadata": {"disable_fallbacks": True,
+                               "ausgestellt": "scripts/71-gateway-keys.sh --issue-qwen4-auto"}}))')"
+    response="$(api /key/generate "${body}")"
+    key="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("key",""))' <<<"${response}")"
+    key_id="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("key_id",""))' <<<"${response}")"
+    [[ -n "${key}" ]] || die "Gateway hat keinen Schluessel zurückgegeben"
+    install -d -m 0700 "$(dirname -- "${store}")"
+    umask 077
+    printf '%s\t%s\t%s\n' "qwen4-auto" "${key_id}" "${key}" >> "${store}"
+    cat <<MSG
+qwen4-auto Service-Schluessel ausgestellt (disable_fallbacks=true, models=[qwen4-auto]).
+Gespeichert in ${store} (0600). Volles Anzeigen: aus der Datei vorlesen, nicht im Chat.
+Wichtig: qwen4-auto muss mit DIESEM Schluessel aufgerufen werden, sonst greift der
+native order-Fallback und R09-R11 waeren verletzt.
+MSG
+    ;;
+
   --revoke)
     [[ -n "${2:-}" ]] || die "Aufruf: $0 --revoke BENUTZER ODER SCHLUESSELHASH"
     require_gateway
@@ -161,5 +200,5 @@ PY
     fi
     ;;
 
-  *) die "Unbekannter Modus: $1 (erlaubt: --list, --issue, --revoke, --check)" ;;
+  *) die "Unbekannter Modus: $1 (erlaubt: --list, --issue, --issue-qwen4-auto, --revoke, --check)" ;;
 esac

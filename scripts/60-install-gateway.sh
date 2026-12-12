@@ -40,6 +40,13 @@ secrets_file="${LLM_INFRA_SECRETS_DIR:-${HOME}/.config/llm-infra}/gateway.env"
 : "${HP_QWEN4_API_BASE:=http://hp.local:8080/v1}"
 : "${HP_QWEN4_API_KEY:=sk-local-hp-qwen4}"
 : "${BONSAI_BASE_URL:=http://bonsai:8082/v1}"
+# Health-/Readiness-Endpunkte der beiden qwen4-auto-Basalte. Die HA-Callback-
+# datei (config/litellm-callbacks/qwen4_auto_ha.py) probt diese Endpunkte, um
+# einen Ausfall zu bestaetigen (2 negative Probes) bzw. Recovery zu erkennen
+# (2 positive Probes). Keine Geheimnisse; aus Container-Sicht die gleichen
+# Hosts wie die api_base der jeweiligen Deployment-Eintraege.
+: "${QWEN4_AUTO_HP_HEALTH_URL:=http://192.168.0.93:8080/health}"
+: "${QWEN4_AUTO_ADA_HEALTH_URL:=http://host.containers.internal:30032/health}"
 
 unit_file="${UNIT_DIR}/litellm.container"
 
@@ -56,7 +63,7 @@ fi
 # FLASH_NEXT_* sind keine Geheimnisse (lokale Runtime ohne Authentifizierung),
 # gehoren aber zur selben Datei, damit Container und Clients gleichziehen.
 if [[ -d "$(dirname -- "$secrets_file")" ]]; then
-  for pair in "FLASH_NEXT_API_BASE=${FLASH_NEXT_API_BASE}" "FLASH_NEXT_API_KEY=${FLASH_NEXT_API_KEY}" "BONSAI_BASE_URL=${BONSAI_BASE_URL}" "BONSAI_API_KEY=${BONSAI_API_KEY}" "HP_QWEN4_API_BASE=${HP_QWEN4_API_BASE}" "HP_QWEN4_API_KEY=${HP_QWEN4_API_KEY}"; do
+  for pair in "FLASH_NEXT_API_BASE=${FLASH_NEXT_API_BASE}" "FLASH_NEXT_API_KEY=${FLASH_NEXT_API_KEY}" "BONSAI_BASE_URL=${BONSAI_BASE_URL}" "BONSAI_API_KEY=${BONSAI_API_KEY}" "HP_QWEN4_API_BASE=${HP_QWEN4_API_BASE}" "HP_QWEN4_API_KEY=${HP_QWEN4_API_KEY}" "QWEN4_AUTO_HP_HEALTH_URL=${QWEN4_AUTO_HP_HEALTH_URL}" "QWEN4_AUTO_ADA_HEALTH_URL=${QWEN4_AUTO_ADA_HEALTH_URL}"; do
     key="${pair%%=*}"
     grep -q "^${key}=" "$secrets_file" 2>/dev/null && continue
     printf '%s\n' "$pair" >> "$secrets_file"
@@ -84,8 +91,8 @@ cat > "$root/quadlet/litellm.container" <<UNIT
 # GENERIERT von scripts/60-install-gateway.sh - dort ändern, nicht hier.
 [Unit]
 Description=LiteLLM API gateway
-After=litellm-postgres.service
-Wants=llm-inference-network.service
+After=litellm-postgres.service litellm-redis.service
+Wants=llm-inference-network.service litellm-redis.service
 
 [Container]
 Image=${LITELLM_IMAGE}
@@ -104,6 +111,11 @@ Environment=MAX_STRING_LENGTH_STDOUT_LOG=600
 Environment=CHATGPT_TOKEN_DIR=/etc/chatgpt-tokens
 Volume=%h/.config/llm-infra/chatgpt-tokens:/etc/chatgpt-tokens:rw,Z
 Volume=@CONFIG_ROOT@/config/litellm.yaml:/etc/litellm/config.yaml:ro,Z
+# Route-spezifische HA-Callback-Datei fuer qwen4-auto (Session-Pins + Health).
+# LiteLLM laedt sie per Pfad: litellm_settings.callbacks verweist auf
+# callbacks.qwen4_auto_ha.proxy_handler_instance -> /etc/litellm/callbacks/
+# qwen4_auto_ha.py (siehe scripts/63-install-redis.sh und docs/qwen4-auto.md).
+Volume=@CONFIG_ROOT@/config/litellm-callbacks:/etc/litellm/callbacks:ro,Z
 Exec=--config /etc/litellm/config.yaml --port 4000 --host 0.0.0.0
 
 [Service]
@@ -156,6 +168,65 @@ model_list:
       model: openai/Qwen4-35B-A3B UD-Q5_K_M
       api_base: http://host.containers.internal:30032/v1
       api_key: sk-local-p16-qwen4
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+
+  # --- qwen4-auto: HP-first, session-sticky, bestaetigt-offline-only ---------
+  # Zwei Deployments EINER Modellgruppe (gleicher model_name). Das Ziel waehlt
+  # NICHT der native order-Fallback, sondern die route-spezifische HA-Callback-
+  # datei config/litellm-callbacks/qwen4_auto_ha.py (async_filter_deployments
+  # erwingt ein einzelnes Ziel-Deployment). Wichtige Details:
+  #   - model_info.id: feste, stabile Deployment-IDs fuer Health-/Pin-Keys.
+  #   - order 1/2: dokumentiert HP-First; die Order-Filterung des Routers laeuft
+  #     NACH dem Callback und laesst eine Einzel-Auswahl unangetastet.
+  #   - cooldown_time: 0: schaltet den Router-Cooldown fuer diese Deployments ab
+  #     (Remaining<=0 => sofort abgelaufen), damit die Callback-Health die
+  #     einzige Entscheidungsgrundlage ist. Sonst driftet ein 429 auf HP nach
+  #     3 Fehlschlaegen auf Ada ab (R09-Verletzung).
+  #   - num_retries/max_retries 0: keine in-Request-Retries (Stream-Sicherheit,
+  #     R12: nach erstem Delta kein transparentes Replay).
+  # Fehlersemantik siehe Modul-Header der Callback-Datei und docs/qwen4-auto.md.
+  - model_name: qwen4-auto
+    model_info:
+      id: qwen4-auto-hp
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+    litellm_params:
+      model: openai/Qwen4-35B-A3B
+      api_base: http://192.168.0.93:8080/v1
+      api_key: sk-local-hp-qwen4
+      order: 1
+      cooldown_time: 0
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+  - model_name: qwen4-auto
+    model_info:
+      id: qwen4-auto-ada
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+    litellm_params:
+      model: openai/Qwen4-35B-A3B UD-Q5_K_M
+      api_base: http://host.containers.internal:30032/v1
+      api_key: sk-local-p16-qwen4
+      order: 2
+      cooldown_time: 0
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+
+  # Diagnostische Direktroute auf HP, unabhaengig von qwen4-auto (kein
+  # Failover, kein Pinning). Fuer Messungen/Verifikation, dass HP direkt und
+  # unveraendert erreichbar bleibt (R18).
+  - model_name: qwen4-hp
+    model_info:
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+    litellm_params:
+      model: openai/Qwen4-35B-A3B
+      api_base: http://192.168.0.93:8080/v1
+      api_key: sk-local-hp-qwen4
       num_retries: 0
       max_retries: 0
       timeout: 600
@@ -350,10 +421,21 @@ general_settings:
   # schaltet die Authentifizierung ein. Ohne ihn bleibt der Gateway zu -
   # gewollt, denn ein offener Gateway liegt hinter dem oeffentlichen Port.
   database_url: "os.environ/DATABASE_URL"
+  # qwen4-auto pinnt NUR echte, vom Caller gesendete Session-IDs (z. B.
+  # OpenCodes X-Session-Id). Fehlende Session-IDs werden nicht erfunden, damit
+  # keine fingierte Pin-Bindung entsteht (R03). "omit" markiert die Anfrage
+  # nur entsprechend; andere Routen nutzen ohnehin keine Session-Affinity.
+  missing_session_id: omit
 
 litellm_settings:
   drop_params: true
   request_timeout: 600
+  # Route-spezifische HA-Schicht fuer qwen4-auto (Session-Pins + Health in
+  # Redis, bestaetigt-offline-only-Failover). LiteLLM laedt die Datei per Pfad
+  # aus /etc/litellm/callbacks/ (Mount siehe litellm.container). Der Haken
+  # wirkt NUR auf model == "qwen4-auto"; alle anderen Modellgruppen bleiben
+  # unveraendert (Passsthrough). Details: docs/qwen4-auto.md.
+  callbacks: ["callbacks.qwen4_auto_ha.proxy_handler_instance"]
 YAML
 
 # Die dritte Faellstufe (chatgpt/gpt-6-luna) verlangt einen interaktiven
