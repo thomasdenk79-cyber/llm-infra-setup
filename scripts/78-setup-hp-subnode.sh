@@ -65,6 +65,26 @@ port_up_tls() {
   [[ "${out}" == *"subject="* ]]
 }
 
+# write_unit schreibt ein Quadlet atomar (tmp+mv, abruchssicher) und meldet
+# per Exit-Code 1, ob sich der Inhalt geaendert hat oder die Datei neu ist.
+# Ohne diese Meldung bliebe ein erneuter Lauf nach Skriptkorrekturen still
+# beim alten Stand: `start` ist auf aktiven Units ein No-Op. Die CHANGED-Liste
+# steuert unten den Restart nur dort, wo das Quadlet sich wirklich geaendert
+# hat (Review 2026-12-13, Minor #5 / Nit #7).
+declare -a CHANGED_UNITS=()
+write_unit() {
+  local f="$1" tmp
+  tmp="$(mktemp "${UNIT_DIR}/.$(basename "${f}").tmp.XXXXXX")"
+  cat > "${tmp}"
+  if [[ -f "${f}" ]] && cmp -s "${tmp}" "${f}"; then
+    rm -f "${tmp}"
+    return 0
+  fi
+  chmod 0644 "${tmp}"
+  mv "${tmp}" "${f}"
+  return 1
+}
+
 check_only=0
 [[ "${1:-}" == "--check" ]] && check_only=1
 
@@ -91,8 +111,10 @@ sudo -n true 2>/dev/null || die 'sudo -n (NOPASSWD) wird fuer die getrennte DB-P
 run systemctl --user enable --now podman.socket
 
 # 2) ufw: nur das LAN (Hub) darf Agent- und Exporter-Ports erreichen.
-#    ufw allow ist idempotent (Duplikate werden nicht erzeugt).
-for spec in 7007:dozzle-agent 9100:node-exporter 9835:gpu-exporter 9187:postgres-exporter 9161:oracle-exporter; do
+#    ufw allow ist idempotent (Duplikate werden nicht erzeugt). 12346 ist
+#    Alloy' eigener HTTP-Port (Metriken + readiness); der Hub scrapt ihn als
+#    Job hp-alloy (config/monitoring/prometheus.yml).
+for spec in 7007:dozzle-agent 9100:node-exporter 9835:gpu-exporter 9187:postgres-exporter 9161:oracle-exporter 12346:alloy; do
   port="${spec%%:*}"; name="${spec##*:}"
   run sudo ufw allow from "${LAN_ALLOW}" to any port "${port}" proto tcp comment "HP ${name} (LUNI hub)"
 done
@@ -174,8 +196,10 @@ lock_img() { # $1=feld $2=digest-feld $3=fallback
 }
 node_img="$(lock_img node_exporter_image node_exporter_image_digest 'docker.io/prom/node-exporter:v1.8.2')"
 gpu_img="$(lock_img nvidia_gpu_exporter_image nvidia_gpu_exporter_image_digest 'docker.io/utkuozdemir/nvidia_gpu_exporter:1.4.0')"
-pgexp_img="$(lock_feld postgres_exporter_image)"; : "${pgexp_img:=quay.io/prometheuscommunity/postgres-exporter:v0.21.1}"
-oraexp_img="$(lock_feld oracle_exporter_image)"; : "${oraexp_img:=ghcr.io/iamseth/oracledb_exporter:0.5.0}"
+# DB-Exportier ebenfalls digest-gepinnt (lock_img haengt @digest an): ein
+# freier Tag im Quadlet driftet sonst still von versions.lock weg.
+pgexp_img="$(lock_img postgres_exporter_image postgres_exporter_image_digest 'quay.io/prometheuscommunity/postgres-exporter:v0.21.1')"
+oraexp_img="$(lock_img oracle_exporter_image oracle_exporter_image_digest 'ghcr.io/iamseth/oracledb_exporter:0.5.0')"
 # Dozzle/Alloy: wie in den P16-Quadlets (Tag; Digest steht in versions.lock).
 dozzle_img="docker.io/amir20/dozzle:v8.14.7"
 alloy_img="docker.io/grafana/alloy:v1.10.2"
@@ -183,7 +207,7 @@ alloy_img="docker.io/grafana/alloy:v1.10.2"
 # 6) Quadlets erzeugen (Laufzeit-Rendering wie bei 70-setup-hp-mcp-forwarders).
 install -d "${UNIT_DIR}"
 
-cat > "${UNIT_DIR}/hp-node-exporter.container" <<EOF
+write_unit "${UNIT_DIR}/hp-node-exporter.container" <<EOF || CHANGED_UNITS+=("hp-node-exporter")
 # ERZEUGT von scripts/78-setup-hp-subnode.sh - nicht per Hand editieren.
 [Unit]
 Description=HP node exporter (Host-Metriken fuer den Hub-Prometheus)
@@ -204,7 +228,7 @@ RestartSec=15
 WantedBy=default.target
 EOF
 
-cat > "${UNIT_DIR}/hp-gpu-exporter.container" <<EOF
+write_unit "${UNIT_DIR}/hp-gpu-exporter.container" <<EOF || CHANGED_UNITS+=("hp-gpu-exporter")
 # ERZEUGT von scripts/78-setup-hp-subnode.sh - nicht per Hand editieren.
 [Unit]
 Description=HP GPU exporter (nvidia-smi) fuer den Hub-Prometheus
@@ -224,7 +248,7 @@ RestartSec=15
 WantedBy=default.target
 EOF
 
-cat > "${UNIT_DIR}/hp-postgres-exporter.container" <<EOF
+write_unit "${UNIT_DIR}/hp-postgres-exporter.container" <<EOF || CHANGED_UNITS+=("hp-postgres-exporter")
 # ERZEUGT von scripts/78-setup-hp-subnode.sh - nicht per Hand editieren.
 # Network=host: pg19-lab01 veroeffentlicht 5432 auf die Host-Loopback (55432);
 # der Exporter verbindet sich ueber 127.0.0.1 (DATA_SOURCE_NAME aus Env-Datei).
@@ -245,7 +269,7 @@ RestartSec=15
 WantedBy=default.target
 EOF
 
-cat > "${UNIT_DIR}/hp-oracle-exporter.container" <<EOF
+write_unit "${UNIT_DIR}/hp-oracle-exporter.container" <<EOF || CHANGED_UNITS+=("hp-oracle-exporter")
 # ERZEUGT von scripts/78-setup-hp-subnode.sh - nicht per Hand editieren.
 # Network=host: ora21c-lab01 veroeffentlicht 1521 auf die Host-Loopback;
 # verbindet sich als ora_exporter (PDB ${ORA_PDB}) ueber 127.0.0.1.
@@ -269,7 +293,7 @@ RestartSec=15
 WantedBy=default.target
 EOF
 
-cat > "${UNIT_DIR}/hp-dozzle-agent.container" <<EOF
+write_unit "${UNIT_DIR}/hp-dozzle-agent.container" <<EOF || CHANGED_UNITS+=("hp-dozzle-agent")
 # ERZEUGT von scripts/78-setup-hp-subnode.sh - nicht per Hand editieren.
 # Der Hub-Dozzle (P16) verbindet sich mit DOZZLE_REMOTE_AGENT=192.168.0.93:7007
 # (siehe quadlet/dozzle.container). v8.14.7 kennt kein endpoint|name-Schema;
@@ -299,7 +323,7 @@ RestartSec=15
 WantedBy=default.target
 EOF
 
-cat > "${UNIT_DIR}/hp-alloy.container" <<EOF
+write_unit "${UNIT_DIR}/hp-alloy.container" <<EOF || CHANGED_UNITS+=("hp-alloy")
 # ERZEUGT von scripts/78-setup-hp-subnode.sh - nicht per Hand editieren.
 # Schickt HP-Logs (Container-Socket + Benutz-Journal von qwen4-basalt-hp)
 # an das Hub-Loki auf P16 (config/monitoring/alloy-hp.alloy).
@@ -313,7 +337,9 @@ Volume=${root}/config/monitoring/alloy-hp.alloy:/etc/alloy/config.alloy:ro,Z
 Volume=/var/log/journal:/var/log/journal:ro
 Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
 Volume=hp-alloy-data:/var/lib/alloy/data
-Exec=run /etc/alloy/config.alloy --server.http.listen-addr=127.0.0.1:12346 --disable-reporting
+# 0.0.0.0, damit der Hub-Prometheus hp-alloy als Metrikziel scrapt (ufw auf
+# HP begrenzt den Port aufs LAN); alloy-hp.alloy shippt die Logs zum Hub-Loki.
+Exec=run /etc/alloy/config.alloy --server.http.listen-addr=0.0.0.0:12346 --disable-reporting
 
 [Service]
 Restart=always
@@ -329,9 +355,29 @@ run systemctl --user daemon-reload
 # `enable` ist darauf nicht moeglich ("transient or generated") und auch nicht
 # noetig - der Generator verdrahtet den Autostart aus der [Install]-Sektion
 # (default.target.wants unter /run/user/<uid>/systemd/generator). Hier genuegt
-# `start`; nach einem Reboot zieht default.target die Wants-Symlinks.
+# `start`; nach einem Reboot zieht default.target die Wants-Symlinks. Units
+# deren Quadlet-Inhalt sich geaendert hat (CHANGED_UNITS) werden zusaetzlich
+# neu gestartet, damit die Aenderung (z.B. ein neues Image) wirksam wird.
 for u in "${HP_UNITS[@]}"; do
-  run systemctl --user start "${u}.service"
+  changed=0
+  if [[ ${#CHANGED_UNITS[@]} -gt 0 ]]; then
+    for c in "${CHANGED_UNITS[@]}"; do
+      if [[ "${c}" == "${u}" ]]; then changed=1; fi
+    done
+  fi
+  if [[ "${changed}" == 1 ]] && systemctl --user is-active --quiet "${u}.service"; then
+    log "${u}: Quadlet-Inhalt geaendert - Unit wird neu gestartet"
+    run systemctl --user restart "${u}.service"
+    sleep 2
+    if ! systemctl --user is-active --quiet "${u}.service"; then
+      # Fallback: alt Container klemmt den Namen fest (aelteres Podman setzt
+      # kein --replace im generierten ExecStart).
+      podman rm -f "${u}" >/dev/null 2>&1 || true
+      run systemctl --user start "${u}.service"
+    fi
+  else
+    run systemctl --user start "${u}.service"
+  fi
 done
 
 sleep 8

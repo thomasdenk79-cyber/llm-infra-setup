@@ -83,10 +83,12 @@ driver_family: nvidia-open-dkms (siehe state/host-facts.txt fuer die exakte Vers
 tempo: 2.7.1
 tempo_image: docker.io/grafana/tempo:2.7.1
 tempo_image_digest: sha256:4443be217c396b065ee34845534199c36fdba4dc619cb96550e228d73fba6e69
-postgres_exporter: v0.15.0
-postgres_exporter_image: docker.io/prometheuscommunity/postgres-exporter:v0.15.0
-postgres_exporter_image_digest: sha256:31bdf410910646a05c7edde8d95ab771c9d78fbfbc26b50a52548707496c284d
+# postgres_exporter: EIN Eintrag pro Schluessel! lock_feld nimmt den ersten
+# Treffer - doppelte Schluesselstillte bisher v0.15.0, das gegen PG17+ mit
+# "column checkpoints_timed does not exist" stilloselt (Befund 2026-12-13,
+# hp-postgres-exporter gegen pg19-lab01). Digest gemessen auf HP, 2026-12-13.
 postgres_exporter: v0.21.1
 postgres_exporter_image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+postgres_exporter_image_digest: sha256:d6a144f7fd357b637371d96879b46682329353bb9e0b5d494a73d71631a60612
 oracle_exporter: 0.5.0
 oracle_exporter_image: ghcr.io/iamseth/oracledb_exporter:0.5.0
