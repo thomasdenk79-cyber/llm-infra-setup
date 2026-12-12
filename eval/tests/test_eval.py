@@ -66,8 +66,13 @@ if __name__ == "__main__":
 
 
 class KnowledgeRoleScopeTests(unittest.TestCase):
-    def test_all_edi_roles_include_edi_tenant(self):
-        text = (Path(__file__).resolve().parents[2] / "scripts" / "sync-knowledge-role-metadata.py").read_text()
-        self.assertIn("['luni-private', 'edi-business'] if role in roles", text)
+    def test_expected_tenants_by_identity(self):
+        import runpy
+        script = Path(__file__).resolve().parents[2] / 'scripts/sync-knowledge-role-metadata.py'
+        metadata = runpy.run_path(str(script))['expected_metadata']
         for role in evalmod.ROLE_ORDER:
-            self.assertIn(role, text)
+            self.assertEqual(metadata(role, 'knowledge-group-'+role, 'knowledge-group')['knowledge_tenants'], ['edi-business'])
+        self.assertEqual(metadata('luni', 'ADMIN_THOMAS', None)['knowledge_tenants'], ['luni-private','edi-business'])
+        self.assertEqual(metadata('luni', 'JOHANNES', None)['knowledge_tenants'], ['edi-business'])
+        self.assertEqual(metadata('luni', 'unrelated-lab', None)['knowledge_tenants'], ['luni-private'])
+        self.assertIsNone(metadata('other', 'unspecified', None))

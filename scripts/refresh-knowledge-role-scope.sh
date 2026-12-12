@@ -15,7 +15,7 @@ for token,alias,user,team,metadata in rows:
  role=str((metadata or {}).get('knowledge_role') or team or 'public').lower()
  tenants=(metadata or {}).get('knowledge_tenants')
  if role in {'edi-kunde','edi-1st-level','edi-2nd-level','edi-3rd-dev','edi-3rd-ops'}:
-  scope_values=tenants if isinstance(tenants,list) else ['luni-private']
+  scope_values=tenants if isinstance(tenants,list) else []
  else: continue
  out.append({'key_hash':token,'role':role,'tenants':scope_values,'user':str(alias or user or team or 'mapped-user')})
 if not out: raise SystemExit('refusing empty identity mapping')

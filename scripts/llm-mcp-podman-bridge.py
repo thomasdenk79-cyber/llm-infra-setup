@@ -3,21 +3,16 @@ import asyncio, hashlib, json, os
 import httpx
 
 ROUTES={18091:8091,18092:8092}
-ROLE_KEYS_FILE=os.path.expanduser(os.getenv('KNOWLEDGE_ROLE_KEYS_FILE','~/.config/llm-infra/knowledge-role-keys.json'))
 SCOPE_FILE=os.path.expanduser(os.getenv('KNOWLEDGE_ROLE_SCOPE_FILE','~/.config/llm-infra/knowledge-role-scope.json'))
 IDENTITY_CACHE=(0,{})
 
 def key_hash(token): return hashlib.sha256(token.encode()).hexdigest()
 def load_map():
  global IDENTITY_CACHE
- try: stamp=max(os.path.getmtime(ROLE_KEYS_FILE) if os.path.exists(ROLE_KEYS_FILE) else 0,os.path.getmtime(SCOPE_FILE) if os.path.exists(SCOPE_FILE) else 0)
+ try: stamp=os.path.getmtime(SCOPE_FILE)
  except OSError: stamp=0
  if stamp==IDENTITY_CACHE[0]: return IDENTITY_CACHE[1]
  out={}
- try:
-  for role,value in json.load(open(ROLE_KEYS_FILE)).items():
-   if isinstance(value,str): out[key_hash(value)]={'role':role,'tenants':['luni-private'],'user':role}
- except (OSError,ValueError): pass
  try:
   scopes=json.load(open(SCOPE_FILE)); values=scopes.get('identities',[]) if isinstance(scopes,dict) else scopes
   for scope in values:
