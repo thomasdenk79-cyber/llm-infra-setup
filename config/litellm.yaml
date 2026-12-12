@@ -55,8 +55,8 @@ model_list:
 
   # Kurz-Aliase fuer OpenCode-Clients (Windows/HP): qwen38-flash ohne,
   # qwen38-flash-think mit Reasoning (chat_template_kwargs.enable_thinking).
-  # max_parallel_requests gilt pro Deployment (8 je Alias, Owner-Vorgabe =
-  # SGLang max_running_requests); Ueberhang wartet in der SGLang-Queue.
+  # max_parallel_requests gilt pro Deployment: 6 (flash) + 2 (think) = 8 =
+  # effektives SGLang max_running_requests (get_server_info).
   - model_name: qwen38-flash
     model_info:
       max_input_tokens: 262144
@@ -68,7 +68,7 @@ model_list:
       extra_body:
         chat_template_kwargs:
           enable_thinking: false
-      max_parallel_requests: 8
+      max_parallel_requests: 6
       num_retries: 0
       max_retries: 0
       timeout: 600
@@ -83,7 +83,7 @@ model_list:
       extra_body:
         chat_template_kwargs:
           enable_thinking: true
-      max_parallel_requests: 8
+      max_parallel_requests: 2
       num_retries: 0
       max_retries: 0
       timeout: 600
