@@ -12,7 +12,7 @@ roles=['edi-kunde','edi-1st-level','edi-2nd-level','edi-3rd-dev','edi-3rd-ops']
 p=pathlib.Path(os.environ['out']); existing=json.load(open(p)) if p.exists() else {}
 for role in roles:
  if existing.get(role): continue
- body={'key_alias':'knowledge-group-'+role,'user_id':'knowledge-group','team_id':role,'duration':'365d','metadata':{'knowledge_role':role,'knowledge_tenants':['luni-private'],'knowledge_identity':'group','managed_by':'73-setup-knowledge-roles.sh'}}
+ body={'key_alias':'knowledge-group-'+role,'user_id':'knowledge-group','team_id':role,'duration':'365d','metadata':{'knowledge_role':role,'knowledge_tenants':['luni-private','edi-business'],'knowledge_identity':'group','managed_by':'73-setup-knowledge-roles.sh'}}
  req=urllib.request.Request('http://127.0.0.1:4000/key/generate',data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY'],'Content-Type':'application/json'},method='POST')
  with urllib.request.urlopen(req) as r: data=json.load(r)
  if not data.get('key'): raise SystemExit('no group key returned for '+role)

@@ -54,3 +54,11 @@ class LeakRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KnowledgeRoleScopeTests(unittest.TestCase):
+    def test_all_edi_roles_include_edi_tenant(self):
+        text = (Path(__file__).resolve().parents[2] / "scripts" / "sync-knowledge-role-metadata.py").read_text()
+        self.assertIn("['luni-private', 'edi-business'] if role in roles", text)
+        for role in evalmod.ROLE_ORDER:
+            self.assertIn(role, text)

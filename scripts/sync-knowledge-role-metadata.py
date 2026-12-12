@@ -3,6 +3,14 @@ import json,os
 import psycopg
 owner_ids={'ADMIN_THOMAS'}
 roles={'edi-kunde','edi-1st-level','edi-2nd-level','edi-3rd-dev','edi-3rd-ops'}
+
+def expected_metadata(role: str, alias: str) -> dict[str, object]:
+    return {
+        'knowledge_role': role,
+        'knowledge_tenants': ['luni-private', 'edi-business'] if role in roles else ['luni-private'],
+        'knowledge_identity': 'group' if alias.startswith('knowledge-group-') else 'person',
+    }
+
 with psycopg.connect(os.environ['DATABASE_URL']) as conn:
  rows=conn.execute('select token,key_alias,user_id,team_id,coalesce(metadata,\'{}\'::jsonb) from "LiteLLM_VerificationToken" where blocked is not true').fetchall()
  changed=[]
@@ -12,7 +20,7 @@ with psycopg.connect(os.environ['DATABASE_URL']) as conn:
   elif owner: role='edi-3rd-ops'
   elif team=='luni': role='edi-3rd-dev'
   else: continue
-  values={'knowledge_role':role,'knowledge_tenants':['luni-private','edi-business'] if role=='edi-3rd-ops' else ['luni-private'],'knowledge_identity':'group' if str(alias or '').startswith('knowledge-group-') else 'person'}
+  values=expected_metadata(role, str(alias or ''))
   if any(meta.get(k)!=v for k,v in values.items()):
    meta.update(values);conn.execute('update "LiteLLM_VerificationToken" set metadata=%s::jsonb where token=%s',(json.dumps(meta),token));changed.append(str(alias))
  conn.commit()
