@@ -333,6 +333,10 @@ Description=Alloy log shipper (HP -> Hub-Loki auf P16)
 [Container]
 Image=${alloy_img}
 ContainerName=hp-alloy
+# host-Netz wie alle HP-Dienste: Pasta-PublishPort ist auf HP kaputt (nimmt
+# TCP an, beantwortet nichts), und ohne host-Netz bliebe :12346 im Container-
+# Netns unsichtbar - der Hub-Scraper haeelte ein totes Ziel (Befund 2026-12-13).
+Network=host
 Volume=${root}/config/monitoring/alloy-hp.alloy:/etc/alloy/config.alloy:ro,Z
 Volume=/var/log/journal:/var/log/journal:ro
 Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
