@@ -42,6 +42,65 @@ model_list:
       max_retries: 0
       timeout: 600
 
+  # --- qwen4-auto: HP-first, session-sticky, bestaetigt-offline-only ---------
+  # Zwei Deployments EINER Modellgruppe (gleicher model_name). Das Ziel waehlt
+  # NICHT der native order-Fallback, sondern die route-spezifische HA-Callback-
+  # datei config/litellm-callbacks/qwen4_auto_ha.py (async_filter_deployments
+  # erwingt ein einzelnes Ziel-Deployment). Wichtige Details:
+  #   - model_info.id: feste, stabile Deployment-IDs fuer Health-/Pin-Keys.
+  #   - order 1/2: dokumentiert HP-First; die Order-Filterung des Routers laeuft
+  #     NACH dem Callback und laesst eine Einzel-Auswahl unangetastet.
+  #   - cooldown_time: 0: schaltet den Router-Cooldown fuer diese Deployments ab
+  #     (Remaining<=0 => sofort abgelaufen), damit die Callback-Health die
+  #     einzige Entscheidungsgrundlage ist. Sonst driftet ein 429 auf HP nach
+  #     3 Fehlschlaegen auf Ada ab (R09-Verletzung).
+  #   - num_retries/max_retries 0: keine in-Request-Retries (Stream-Sicherheit,
+  #     R12: nach erstem Delta kein transparentes Replay).
+  # Fehlersemantik siehe Modul-Header der Callback-Datei und docs/qwen4-auto.md.
+  - model_name: qwen4-auto
+    model_info:
+      id: qwen4-auto-hp
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+    litellm_params:
+      model: openai/Qwen4-35B-A3B
+      api_base: http://192.168.0.93:8080/v1
+      api_key: sk-local-hp-qwen4
+      order: 1
+      cooldown_time: 0
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+  - model_name: qwen4-auto
+    model_info:
+      id: qwen4-auto-ada
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+    litellm_params:
+      model: openai/Qwen4-35B-A3B UD-Q5_K_M
+      api_base: http://host.containers.internal:30032/v1
+      api_key: sk-local-p16-qwen4
+      order: 2
+      cooldown_time: 0
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+
+  # Diagnostische Direktroute auf HP, unabhaengig von qwen4-auto (kein
+  # Failover, kein Pinning). Fuer Messungen/Verifikation, dass HP direkt und
+  # unveraendert erreichbar bleibt (R18).
+  - model_name: qwen4-hp
+    model_info:
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+    litellm_params:
+      model: openai/Qwen4-35B-A3B
+      api_base: http://192.168.0.93:8080/v1
+      api_key: sk-local-hp-qwen4
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+
   - model_name: qwen3.8-flash-next
     model_info:
       max_input_tokens: 524288
@@ -266,7 +325,18 @@ general_settings:
   # schaltet die Authentifizierung ein. Ohne ihn bleibt der Gateway zu -
   # gewollt, denn ein offener Gateway liegt hinter dem oeffentlichen Port.
   database_url: "os.environ/DATABASE_URL"
+  # qwen4-auto pinnt NUR echte, vom Caller gesendete Session-IDs (z. B.
+  # OpenCodes X-Session-Id). Fehlende Session-IDs werden nicht erfunden, damit
+  # keine fingierte Pin-Bindung entsteht (R03). "omit" markiert die Anfrage
+  # nur entsprechend; andere Routen nutzen ohnehin keine Session-Affinity.
+  missing_session_id: omit
 
 litellm_settings:
   drop_params: true
   request_timeout: 600
+  # Route-spezifische HA-Schicht fuer qwen4-auto (Session-Pins + Health in
+  # Redis, bestaetigt-offline-only-Failover). LiteLLM laedt die Datei per Pfad
+  # aus /etc/litellm/callbacks/ (Mount siehe litellm.container). Der Haken
+  # wirkt NUR auf model == "qwen4-auto"; alle anderen Modellgruppen bleiben
+  # unveraendert (Passsthrough). Details: docs/qwen4-auto.md.
+  callbacks: ["callbacks.qwen4_auto_ha.proxy_handler_instance"]

@@ -1,0 +1,42 @@
+# Grafana Tempo Konfiguration (Single-Node, Lab). Daten: /var/lib/tempo
+# (Volume-Bind; das Bild deklariert /tempo als Datei, daher dort nicht mounten).
+# Traces kommen per OTLP (gRPC 4317 / HTTP 4318) von Alloy; Prometheus und
+# Grafana haengen im selben Netz (llm-observability).
+# Kein PublishPort: Traces bleiben im Containernetz, die Such-API ist nur
+# durch Grafana-Datenquellen (serverseitiger Proxy) erreichbar.
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9096
+  log_level: warn
+
+ingester:
+  max_block_duration: 5m
+
+compactor:
+  compaction:
+    block_retention: 168h
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+      stack: llm-infra
+  storage:
+    path: /var/lib/tempo/metrics-generator
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/lib/tempo/wal
+    local:
+      path: /var/lib/tempo/blocks

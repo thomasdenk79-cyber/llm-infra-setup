@@ -1554,7 +1554,7 @@
       "type": "table",
       "title": "Wartungsfenster (llm_maintenance_info)",
       "id": 1451,
-      "description": "Geplante Arbeiten je Dienst aus maintenance.json (scripts/set-maintenance.sh start|end), eingesammelt vom Sammler. Keine Zeile = kein Wartungsfenster offen. Spalten: Dienst, Grund, Bis.",
+      "description": "Zeigt nur einen Wert, wenn ein Wartungsfenster aktiv ist (scripts/set-maintenance.sh). Leeres Panel = kein Wartungsfenster geplant - kein Fehler. Hinweis 2026-12-12: Der Textfile-Sammler emittiert llm_maintenance_info derzeit nicht; set-maintenance.sh schreibt customer-status.json, keine Prometheus-Serie.",
       "datasource": {
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
@@ -1568,7 +1568,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "keine Daten",
+          "noValue": "kein Wartungsfenster",
           "custom": {
             "align": "auto",
             "filterable": false

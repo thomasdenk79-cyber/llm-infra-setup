@@ -673,7 +673,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "time() - min(process_start_time_seconds{job=\"vllm\"})"
+          "expr": "time() - max(sglang:startup_time_seconds{job=\"vllm\"}) or vector(0)",
+          "legendFormat": "Runtime laeuft seit (s)"
         }
       ]
     },

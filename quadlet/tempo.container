@@ -1,0 +1,31 @@
+# GENERIERT von scripts/67-install-tempo.sh - dort ändern, nicht hier.
+[Unit]
+Description=Grafana Tempo (Traces)
+After=llm-observability-network.service
+
+[Container]
+Image=@TEMPO_IMAGE@
+ContainerName=tempo
+Network=llm-observability.network
+# Daten unter /var/lib/tempo statt /tempo: das Bild deklariert /tempo als
+# Datei (Entry-point-Pfad); ein Verzeichnis-Bind auf /tempo scheitert mit
+# "crun: mount ... Not a directory" (gemessen 2026-12-12). Speicherpfade
+# stehen deshalb in der Config (config/monitoring/tempo.yml).
+Volume=%h/.local/share/llm-infra/tempo:/var/lib/tempo:U
+# Ohne :Z: der Bind muss fuer die Container-UID 10001 beschreibbar sein;
+# auf der Betreiberpartition scheiterte das Setzen des SELinux-Labels
+# (gemessen 2026-12-12: "mkdir /var/lib/tempo: permission denied" mit :Z).
+# Das Bild deklariert /var/lib/tempo ohnehin als VOLUME.
+# Datei-Bind ohne SELinux-Label: der Config-Bind mit :Z wird auf der
+# Betreiberpartition (0700, fsusr) vom Nicht-Root-Container (UID 10001) nicht
+# gelesen (gemessen 2026-12-12: "permission denied" auf /etc/tempo/config.yml);
+# die Loki-Konfiguration laeuft ebenfalls ungelabelt.
+Volume=@CONFIG_ROOT@/config/monitoring/tempo.yml:/etc/tempo/config.yml:ro
+Exec=-config.file=/etc/tempo/config.yml
+
+[Service]
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target

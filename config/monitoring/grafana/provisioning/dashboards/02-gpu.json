@@ -793,7 +793,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{container=~\"flash-next-v3|llm-gpu-exporter\"}",
+          "expr": "{container=~\"speedy-prod|llm-gpu-exporter\"}",
           "queryType": "range",
           "datasource": {
             "type": "loki",
@@ -1057,7 +1057,7 @@
     },
     {
       "type": "stat",
-      "title": "GPU-Laufzeit",
+      "title": "GPU-Beobachtung seit (Scrape-Alter)",
       "description": "Seit dem letzten Kartentreiber-Reset (nvidia_smi_gpu_uptime_seconds).",
       "id": 93007,
       "datasource": {
@@ -1099,7 +1099,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "nvidia_smi_gpu_uptime_seconds"
+          "expr": "time() - timestamp(nvidia_smi_utilization_gpu_ratio)",
+          "legendFormat": "Beobachtung laeuft seit (s)"
         }
       ]
     },

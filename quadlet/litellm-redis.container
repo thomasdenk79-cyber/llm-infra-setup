@@ -1,0 +1,29 @@
+# GENERIERT von scripts/63-install-redis.sh - dort ändern, nicht hier.
+[Unit]
+Description=Redis for qwen4-auto session pins and health state
+Wants=llm-inference-network.service
+
+[Container]
+Image=docker.io/library/redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+ContainerName=litellm-redis
+Network=llm-inference.network
+# Kein PublishPort: intern. Nur Container im llm-inference-Netz (LiteLLM)
+# erreichen den Redis; der Host-Port-Bereich bleibt unberuehrt.
+EnvironmentFile=%h/.config/llm-infra/redis.env
+Volume=%h/.local/share/llm-infra/redis:/data:Z,U
+# Der Default-Entrypoint des Redis-Images gibt /bin/sh unveraendert durch; die
+# Shell expandiert $REDIS_PASSWORD aus der EnvironmentFile. so steht das Geheimnis
+# nur in redis.env (0600, nie in Git) und nicht im Quadlet (in Git). AOF fuer
+# Persistenz ueber Neustarts (R15); noeviction, damit Pins nicht still verworfen
+# werden.
+# WICHTIG: Der Quadlet-Key fuer den Container-Befehl heisst Exec= (nicht Command=;
+# Command= wird vom podman-Quadlet-Generator 4.9.x als "unsupported key" abgelehnt
+# und die .service wird dann Gar nicht erst erzeugt).
+Exec=/bin/sh -c 'exec redis-server --requirepass "$REDIS_PASSWORD" --appendonly yes --appendfsync everysec --save 900 1 --maxmemory-policy noeviction --port 6379 --dir /data'
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

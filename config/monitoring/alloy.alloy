@@ -110,3 +110,30 @@ loki.source.journal "vllm_alt" {
   labels        = { job = "containerlogs", stack = "llm-infra" }
   max_age       = "2h"
 }
+
+
+// ---------------------------------------------------------------------------
+// Traces -> Tempo (2026-12-12).
+//
+// OTLP-Einlass fuer Traces (gRPC/HTTP im Beobachtungsnetz). Clients (z. B.
+// LiteLLM mit OTEL_-Umgebung, siehe docs/monitoring.md) senden an die Alloy-
+// Adresse; Alloy leitet unveraendert an Tempo weiter. Ohne konfigurierte
+// Client-Seite bleibt der Kanal leer - kein Fehler, nur keine Traces.
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+  }
+}

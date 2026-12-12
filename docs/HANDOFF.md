@@ -1,4 +1,4 @@
-Zuletzt gesichert: 2026-11-18T10:55:03+01:00 durch `scripts/session-checkpoint.sh`
+Zuletzt gesichert: 2026-12-12T23:16:22+01:00 durch `scripts/session-checkpoint.sh`
 
 # Arbeitsstand und Uebergabe (2026-11-17)
 
@@ -645,3 +645,7 @@ Doku: Alloy no-such-container selbstheilend, gemessenes Retry-Fenster
 - Release: `v0.7.2-ada.4-forkhead-k8v4-20261212`, source head `12289f8b2d1a9572f564d66558ed232e6066d475`, binary SHA-256 `6ce06630f99225ad1ffa513038445c122410e0cb94ab39eb3288598444794508`.
 - LiteLLM alias: `qwen4-ada`. Prometheus target: `basalt-ada` on host.containers.internal:30032.
 - P16 is native Linux, not WSL. Podman Quadlets and Ada native units use `Restart=always`; no Windows boot policy is required.
+
+## Notiz 2026-12-12T23:16:22+01:00
+
+qwen4-auto HA live + monitoring-updates sichern (Hub-Setup Phase)

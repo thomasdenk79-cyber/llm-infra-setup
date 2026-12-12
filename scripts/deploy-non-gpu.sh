@@ -15,17 +15,21 @@ if [[ "${1:-}" == "--check" ]]; then
   exit $?
 fi
 run "${root}/scripts/63-install-postgres.sh"
+# Redis (qwen4-auto Pins/Health) VOR dem Gateway: 63-install-redis.sh schreibt
+# QWEN4_AUTO_REDIS_URL in gateway.env, aus dem 60-install-gateway.sh litellm.env
+# ableitet. Sonst waere die URL beim ersten Gateway-Start nicht vorhanden.
+run "${root}/scripts/63-install-redis.sh"
 run "${root}/scripts/60-install-gateway.sh"
 run "${root}/scripts/77-setup-mcp-podman-bridge.sh"
 run "${root}/scripts/60-install-open-webui.sh"
 run "${root}/scripts/60-install-homepage.sh"
 run "${root}/scripts/60-install-wiki.sh"
 ensure_base_credentials
-install -d -m 0755 "${HOME}/.local/share/llm-infra"/{postgres,open-webui,homepage/logs}
+install -d -m 0755 "${HOME}/.local/share/llm-infra"/{postgres,redis,open-webui,homepage/logs}
 prune_legacy_units
-install_units llm-inference.network litellm-postgres.container litellm.container open-webui.container
+install_units llm-inference.network litellm-postgres.container litellm-redis.container litellm.container open-webui.container
 systemd_reload
-start_units llm-inference.network litellm-postgres.container
+start_units llm-inference.network litellm-postgres.container litellm-redis.container
 sleep 5
 start_units litellm.container
 for _ in $(seq 1 60); do

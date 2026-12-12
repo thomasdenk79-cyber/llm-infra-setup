@@ -6,6 +6,9 @@ After=llm-observability-network.service loki.service
 Image=docker.io/grafana/alloy:v1.10.2
 ContainerName=alloy
 Network=llm-observability.network
+# OTLP-Einlass fuer Traces (Tempo-Pipeline, siehe config/monitoring/alloy.alloy)
+PublishPort=0.0.0.0:4317:4317
+PublishPort=0.0.0.0:4318:4318
 Volume=@CONFIG_ROOT@/config/monitoring/alloy.alloy:/etc/alloy/config.alloy:ro,Z
 Volume=/var/log/journal:/var/log/journal:ro
 Volume=%t/podman/podman.sock:/var/run/docker.sock:ro

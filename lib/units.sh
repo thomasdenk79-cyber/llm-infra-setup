@@ -13,6 +13,7 @@ SYSTEMD_SRC_DIR="${REPO_ROOT}/systemd"
 INFERENCE_UNITS=(
   llm-inference.network
   litellm-postgres.container
+  litellm-redis.container
   pennyroyal.container
   flash-next.container
   litellm.container
@@ -26,6 +27,8 @@ OBSERVABILITY_UNITS=(
   loki.container
   alloy.container
   alertmanager.container
+  tempo.container
+  llm-postgres-exporter.container
   dozzle.container
   llm-gpu-exporter.container
   llm-node-exporter.container

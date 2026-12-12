@@ -59,13 +59,15 @@ prepare_wsl_storage
   fi
 run "${root}/scripts/50-install-pennyroyal.sh"
 run "${root}/scripts/63-install-postgres.sh"
+# Redis VOR dem Gateway (QWEN4_AUTO_REDIS_URL landet in gateway.env -> litellm.env).
+run "${root}/scripts/63-install-redis.sh"
 run "${root}/scripts/60-install-gateway.sh"
 run "${root}/scripts/77-setup-mcp-podman-bridge.sh"
 run "${root}/scripts/60-install-open-webui.sh"
 run "${root}/scripts/60-install-homepage.sh"
 run "${root}/scripts/60-install-monitoring.sh"
 ensure_base_credentials
-install -d -m 0755 "${HOME}/.local/share/llm-infra"/{postgres,open-webui}
+install -d -m 0755 "${HOME}/.local/share/llm-infra"/{postgres,redis,open-webui}
 
 already_running=0
 unit_is_active pennyroyal.container && already_running=1
@@ -73,7 +75,7 @@ unit_is_active pennyroyal.container && already_running=1
 prune_legacy_units
 install_units "${INFERENCE_UNITS[@]}"
 systemd_reload
-start_units llm-inference.network litellm-postgres.container
+start_units llm-inference.network litellm-postgres.container litellm-redis.container
 sleep 3
 if [[ "${already_running}" == 1 ]]; then
   echo

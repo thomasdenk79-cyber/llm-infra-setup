@@ -124,6 +124,21 @@ scrape_configs:
       - targets: ["alertmanager:9093"]
         labels: { service: alerts }
 
+  # Grafana Tempo (Traces): Eigene Selbstueberwachung, wie bei Loki und
+  # Alertmanager (AGENTS.md: jeder neue Dienst bekommt ein Metrikziel).
+  - job_name: tempo
+    static_configs:
+      - targets: ["tempo:3200"]
+        labels: { service: traces }
+
+  # PostgreSQL-Exporter der LiteLLM-Statistikdatenbank (Anfragen, Kosten,
+  # Schluessel-/Modellstatistik). DSN liegt in ~/.config/llm-infra/
+  # postgres-exporter.env (0600), nicht in Git.
+  - job_name: postgres-litellm
+    static_configs:
+      - targets: ["llm-postgres-exporter:9187"]
+        labels: { service: database }
+
   # Der KI-Incident-Agent (Demo) hoert nur im Beobachtungsnetz; kein PublishPort.
   - job_name: incident-agent
     static_configs:

@@ -1,8 +1,8 @@
 # GENERIERT von scripts/60-install-gateway.sh - dort ändern, nicht hier.
 [Unit]
 Description=LiteLLM API gateway
-After=litellm-postgres.service
-Wants=llm-inference-network.service
+After=litellm-postgres.service litellm-redis.service
+Wants=llm-inference-network.service litellm-redis.service
 
 [Container]
 Image=docker.litellm.ai/berriai/litellm:v1.105.0
@@ -21,6 +21,11 @@ Environment=MAX_STRING_LENGTH_STDOUT_LOG=600
 Environment=CHATGPT_TOKEN_DIR=/etc/chatgpt-tokens
 Volume=%h/.config/llm-infra/chatgpt-tokens:/etc/chatgpt-tokens:rw,Z
 Volume=@CONFIG_ROOT@/config/litellm.yaml:/etc/litellm/config.yaml:ro,Z
+# Route-spezifische HA-Callback-Datei fuer qwen4-auto (Session-Pins + Health).
+# LiteLLM laedt sie per Pfad: litellm_settings.callbacks verweist auf
+# callbacks.qwen4_auto_ha.proxy_handler_instance -> /etc/litellm/callbacks/
+# qwen4_auto_ha.py (siehe scripts/63-install-redis.sh und docs/qwen4-auto.md).
+Volume=@CONFIG_ROOT@/config/litellm-callbacks:/etc/litellm/callbacks:ro,Z
 Exec=--config /etc/litellm/config.yaml --port 4000 --host 0.0.0.0
 
 [Service]

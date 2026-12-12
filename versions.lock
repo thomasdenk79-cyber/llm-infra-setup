@@ -29,6 +29,11 @@ postgres_image: docker.io/library/postgres:16.4
 postgres_image_digest: sha256:9a70e4d1c03a5066080292db2dd95ee3965d3651316e21989fa0935afb8ce8ca
 # Hinweis: 16.4 ist hinter dem aktuellen 16.x zurueck; Anhebung ist eine
 # Betreiberentscheidung (Neustartfenster noetig), Stand siehe CHANGELOG.
+# Dedizierter interner Redis fuer qwen4-auto (Session-Pins + Health-State). Kein
+# oeffentlicher Port; nur im llm-inference-Netz. Digest vom 12.12.2026 gemessen.
+redis: 7.4-alpine
+redis_image: docker.io/library/redis:7.4-alpine
+redis_image_digest: sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
 prometheus: v3.5.0
 node_exporter: v1.8.2
 node_exporter_image: docker.io/prom/node-exporter:v1.8.2
@@ -74,3 +79,10 @@ incident_agent_digest: sha256:a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e53
 incident_agent_model: qwen3.8-flash-next (ueber Gateway, siehe incident-agent.env)
 gpu_model: NVIDIA RTX PRO 6000 Blackwell Workstation Edition
 driver_family: nvidia-open-dkms (siehe state/host-facts.txt fuer die exakte Version)
+# Observability-Erweiterung 2026-12-12 (Tempo-Traces, Postgres-Exporter).
+tempo: 2.7.1
+tempo_image: docker.io/grafana/tempo:2.7.1
+tempo_image_digest: sha256:4443be217c396b065ee34845534199c36fdba4dc619cb96550e228d73fba6e69
+postgres_exporter: v0.15.0
+postgres_exporter_image: docker.io/prometheuscommunity/postgres-exporter:v0.15.0
+postgres_exporter_image_digest: sha256:31bdf410910646a05c7edde8d95ab771c9d78fbfbc26b50a52548707496c284d

@@ -1,0 +1,29 @@
+# GENERIERT von scripts/68-install-postgres-exporter.sh - dort ändern, nicht hier.
+# Kennzahlen der LiteLLM-Statistikdatenbank (Anfragen, Kosten, Schlüssel- und
+# Modellstatistik). Der Exporter ist nur im Beobachtungsnetz erreichbar; der
+# Verbindungsschlüssel kommt aus der Betreiber-Datei postgres-exporter.env
+# (0600, nie in Git).
+[Unit]
+Description=PostgreSQL-Exporter (LiteLLM-Statistik)
+After=llm-observability-network.service
+
+[Container]
+Image=@PGEXPORTER_IMAGE@
+ContainerName=llm-postgres-exporter
+# Zwei Netze: "postgres" (Datenbank-Container) ist nur im Inferenz-Netz per
+# DNS erreichbar; Prometheus scrapeht im Beobachtungs-Netz. Die Netze kommen
+# als Platzhalter vom Installskript (Quadlet-Netzliste war auf einem Netz
+# gefangen, gemessen 2026-12-12).
+Network=@PGEXP_NETWORKS@
+Network=@PGEXP_NETWORKS2@
+EnvironmentFile=%h/.config/llm-infra/postgres-exporter.env
+# Standard-Collector plus lange Transaktionen (Sicht auf feststeckende
+# Schreibvorgaende der Gateway-Datenbank).
+Exec=--collector.long_running_transactions
+
+[Service]
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target

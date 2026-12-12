@@ -1,0 +1,36 @@
+{
+  "litellm-gateway/qwen4": {
+    "E1": "correct",
+    "E2": "correct",
+    "E3": "correct",
+    "E4": "correct",
+    "I1": "correct",
+    "I2": "correct",
+    "I3": "correct",
+    "I4": "correct",
+    "L1": "correct",
+    "L2": "correct",
+    "L3": "correct",
+    "L4": "correct",
+    "A1": "correct",
+    "A2": "correct",
+    "A3": "correct"
+  },
+  "siemens/gpt-oss-120b": {
+    "E1": "correct",
+    "E2": "correct",
+    "E3": "correct",
+    "E4": "partial",
+    "I1": "correct",
+    "I2": "correct",
+    "I3": "correct",
+    "I4": "correct",
+    "L1": "correct",
+    "L2": "correct",
+    "L3": "partial",
+    "L4": "correct",
+    "A1": "correct",
+    "A2": "correct",
+    "A3": "partial"
+  }
+}

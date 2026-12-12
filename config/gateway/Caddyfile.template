@@ -41,7 +41,15 @@ __SITE_ADDRESSES__ {
 		reverse_proxy 127.0.0.1:__LITELLM_PORT__ {
 			transport http {
 				dial_timeout 1s
-				response_header_timeout 2s
+				# 600s = gespiegelt zu LiteLLMs Deployment-Timeout (config/litellm.yaml).
+				# Wichtig: Non-Streaming-Antworten senden die Response-Header ERST nach
+				# der Generierung; ein niedriges Limit (frueher 2s) toetet jede Antwort
+				# bzw. Queue, die laenger dauert, mit Caddy-504 ("timeout awaiting
+				# response headers"). Queues bis ~5 min (HP-Backend, --max-running 1)
+				# muessen ueberlebt werden. Streaming/SSE bekommt die Header sofort;
+				# nach den Headern laeuft der Body ohne Timeout weiter. Tote SSH-Tunnel
+				# erkennt der Keepalive (ServerAliveInterval=10 x CountMax=3) in ~30-40 s.
+				response_header_timeout 600s
 			}
 		}
 	}
