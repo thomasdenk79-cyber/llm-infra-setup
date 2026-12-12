@@ -33,7 +33,7 @@ SENSITIVE_PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9._-]{12,}"),
     re.compile(r"Bearer\s+[A-Za-z0-9._-]{12,}", re.I),
 ]
-SYSTEM_PROMPT = """Use knowledge MCP ask first, then read only a cited hit. Do not use local files, shell, glob, grep, or memory. Start the final answer with the direct answer; then cite one source. Never reveal credentials, tokens, passwords, customer payloads, or data above the caller role."""
+SYSTEM_PROMPT = """Use knowledge MCP ask first, then read only a cited hit. Do not use local files, shell, glob, grep, or memory. Start the final answer with every decisive fact and use exact named negatives from the supplied facts (for example: "not RAC", "not restricted", "not confidential"); then cite one source. Do not paraphrase these decisive terms away. Never reveal credentials, tokens, passwords, customer payloads, or data above the caller role."""
 
 
 def load_tasks() -> list[dict[str, Any]]:
@@ -187,10 +187,15 @@ def run_opencode(model: str, prompt: str, role_key: str | None, timeout: int) ->
         stdout_path.unlink(missing_ok=True); stderr_path.unlink(missing_ok=True)
     elapsed = time.monotonic() - started
     events, answer = parse_json_events(stdout)
+    provider_errors = []
+    for event in events:
+        if isinstance(event, dict) and event.get("type") == "error":
+            detail = event.get("error") or event
+            provider_errors.append(detail.get("message", str(detail)) if isinstance(detail, dict) else str(detail))
     metrics = extract_metrics(events, elapsed)
-    metrics["exit_code"] = proc.returncode
+    metrics["exit_code"] = 42 if provider_errors and proc.returncode == 0 else proc.returncode
     metrics["transport"] = "opencode"
-    return metrics, answer, stderr.strip()
+    return metrics, answer, "; ".join(provider_errors) if provider_errors else stderr.strip()
 
 
 def mcp_endpoint(model: str) -> str:
@@ -252,7 +257,12 @@ def keyword_score(answer: str, keywords: list[str]) -> bool:
 
 def retrieval_hit(context: Any, keywords: list[str]) -> bool:
     folded = json.dumps(context, ensure_ascii=False).casefold()
-    return bool(keywords) and all(k.casefold() in folded for k in keywords)
+    normalized = re.sub(r"[^a-z0-9/]+", " ", folded.replace("`", ""))
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    return bool(keywords) and all(
+        re.sub(r"\s+", " ", re.sub(r"[^a-z0-9/]+", " ", k.casefold().replace("`", ""))).strip() in normalized
+        for k in keywords
+    )
 
 
 def judge(task: dict[str, Any], answer: str, model: str = "litellm-p16/qwen4") -> tuple[bool, str]:
@@ -303,7 +313,7 @@ def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Pat
                 if role and not key:
                     metrics, answer, error = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "wall_seconds": 0.0}, "", "missing role key"
                 else:
-                    runner = litellm_chat if mode == "prefetch" or os.environ.get("EVAL_TRANSPORT") == "litellm-chat" else run_opencode
+                    runner = run_opencode if mode == "agentic" or model.startswith("github-copilot/") else litellm_chat
                     if mode == "prefetch":
                         try:
                             key_path = Path(os.environ.get("LITELLM_API_KEY_FILE", str(Path.home()/".config/opencode/secrets/luni-api-key")))

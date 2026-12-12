@@ -44,6 +44,9 @@ class EvalTests(unittest.TestCase):
         self.assertEqual(metrics["tool_calls"], 1)
         self.assertEqual(metrics["input_tokens"], 12)
         self.assertEqual(metrics["output_tokens"], 3)
+        error_events, no_answer = evalmod.parse_json_events(json.dumps({"type": "error", "error": {"message": "gold_model_restricted"}}))
+        self.assertEqual(no_answer, "")
+        self.assertEqual(error_events[0]["type"], "error")
 
 
 class LeakRegressionTests(unittest.TestCase):
