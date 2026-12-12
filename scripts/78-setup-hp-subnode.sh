@@ -8,7 +8,8 @@
 # wie bei scripts/70-setup-hp-mcp-forwarders.sh; hostspezifische Werte kommen
 # aus config/host.env bzw. versions.lock):
 #   hp-dozzle-agent       :7007  Dozzle-Agent; P16s Dozzle zeigt HP ueber
-#                                DOZZLE_REMOTE_AGENT=192.168.0.93:7007|HP
+#                                DOZZLE_REMOTE_AGENT=192.168.0.93:7007
+#                                (Agent-Name "HP" via DOZZLE_HOSTNAME)
 #   hp-node-exporter      :9100  Host-Metriken    -> P16-Prometheus-Job hp-node
 #   hp-gpu-exporter       :9835  nvidia-smi       -> P16-Job hp-gpu
 #   hp-postgres-exporter  :9187  pg19-lab01       -> P16-Job hp-postgres
@@ -270,8 +271,9 @@ EOF
 
 cat > "${UNIT_DIR}/hp-dozzle-agent.container" <<EOF
 # ERZEUGT von scripts/78-setup-hp-subnode.sh - nicht per Hand editieren.
-# Der Hub-Dozzle (P16) zeigt HP damit im Host-Waehler:
-#   DOZZLE_REMOTE_AGENT=192.168.0.93:7007|HP  (siehe quadlet/dozzle.container)
+# Der Hub-Dozzle (P16) verbindet sich mit DOZZLE_REMOTE_AGENT=192.168.0.93:7007
+# (siehe quadlet/dozzle.container). v8.14.7 kennt kein endpoint|name-Schema;
+# der angezeigte Host-Name kommt von DOZZLE_HOSTNAME hier im Agent.
 [Unit]
 Description=Dozzle agent (HP) - Log-Endpunkt fuer den Hub-Dozzle auf P16
 
@@ -285,6 +287,7 @@ ContainerName=hp-dozzle-agent
 # zurueck); host ist das bewaehrte Muster auf HP (basalt, prometheus,
 # node-exporter). bindv6only=0 -> der [::]-Listener nimmt IPv4 an.
 Network=host
+Environment=DOZZLE_HOSTNAME=HP
 Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
 Exec=agent
 
@@ -351,7 +354,7 @@ if (( fail == 0 )); then
   log "HP-Subknoten komplett. Naechste Schritte am Hub (P16):"
   log "  1. Repo-Aenderungen am Hub anwenden: git pull && make apply-units"
   log "     (prometheus.yml hp-*-Jobs + quadlet/dozzle.container:"
-  log "      DOZZLE_REMOTE_AGENT=${HP_LAN_IP}:7007|HP)"
+  log "      DOZZLE_REMOTE_AGENT=${HP_LAN_IP}:7007, Agent-Name via DOZZLE_HOSTNAME)"
   log "  2. Prometheus-Reload: systemctl --user reload prometheus.service"
   log "  3. Pruefen: http://P16:9090/targets (hp-node/hp-gpu/hp-postgres/hp-oracle = UP)"
   log "     Dozzle-UI: Host-Waehler zeigt jetzt P16 + HP."

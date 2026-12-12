@@ -11,11 +11,13 @@ Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
 # /data persistiert die Dozzle-Konfiguration (u.a. im UI hinzugefuegte Hosts,
 # /data/dozzle.yml). Noetig, damit "Add host" den Neustart ueberlebt.
 Volume=dozzle-data:/data
-# Multi-Host: Der Agent auf HP (scripts/78-setup-hp-subnode.sh, Port 7007)
-# erscheint im Host-Waehler als "HP". Format endpoint|name|group; mehrere
-# Agenten kommagetrennt. Faellt der Agent aus, zeigt die UI den Host als
-# Fehler an - der Betrieb auf P16 selbst bleibt davon unberuehrt.
-Environment="DOZZLE_REMOTE_AGENT=192.168.0.93:7007|HP"
+# Multi-Host (Dozzle v8.14.7): DOZZLE_REMOTE_AGENT ist eine kommagetrennte
+# Liste von nackten Endpoints (endpoint|name-Syntax gibt es erst in neueren
+# Versionen). Der Agent nennt sich im Host-Waehler "HP" ueber DOZZLE_HOSTNAME,
+# das im Agent-Quadlet (scripts/78-setup-hp-subnode.sh) gesetzt ist. Faellt
+# der Agent aus, zeigt die UI den Host als Fehler an - der Betrieb auf P16
+# selbst bleibt davon unberuehrt.
+Environment="DOZZLE_REMOTE_AGENT=192.168.0.93:7007"
 
 [Service]
 Restart=always

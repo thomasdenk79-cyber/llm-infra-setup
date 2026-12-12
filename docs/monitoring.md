@@ -349,9 +349,11 @@ Anfragen Platz brauchen - das ist die Recording-Regel `sglang:kv_pool_usage
   (ora21c-lab01/PDB EDILAB). Die DB-Exporter laufen `Network=host` und
   verbinden sich ueber die auf Loopback veroeffentlichten DB-Ports (55432/1521)
   der separaten rootful-Podman-Instanz `/srv/podman/storage/ora2pg-cachyos-lab`.
-- **Dozzle-Agent** `:7007`: P16s Dozzle zeigt HP ueber
-  `DOZZLE_REMOTE_AGENT=192.168.0.93:7007|HP` im Host-Waehler
-  (siehe `quadlet/dozzle.container`, `/data`-Volume fuer UI-verwaltete Hosts).
+- **Dozzle-Agent** `:7007`: P16s Dozzle verbindet sich per
+  `DOZZLE_REMOTE_AGENT=192.168.0.93:7007` (siehe `quadlet/dozzle.container`,
+  `/data`-Volume fuer UI-verwaltete Hosts). Der angezeigte Name "HP" kommt
+  von `DOZZLE_HOSTNAME` im Agent-Quadlet - v8.14.7 kennt kein
+  `endpoint|name`-Schema (das ist aelter als die aktuelle Doku-Seite).
 - **Alloy** (`config/monitoring/alloy-hp.alloy`): Container-Logs (Podman-Socket)
   + Benutz-Journal von `qwen4-basalt-hp` -> Hub-Loki `192.168.0.203:3100`,
   Labels `stack=llm-infra`, `host=hp`.
