@@ -26,7 +26,10 @@ RestartSec=15
 # --config.reload.interval existiert nicht). Nach Aenderungen an
 # config/monitoring/prometheus.yml oder alerts.yml deshalb:
 #   systemctl --user reload prometheus.service
-ExecReload=/usr/bin/podman kill --signal HUP systemd-%N
+# ACHTUNG: Der Default des Quadlet-Generators waere "systemd-%N", aber
+# ContainerName=prometheus überschreibt diese Benennung - der HUP muss an
+# den echten Containernamen. %N (Unitsuffix-name) ist hier genau "prometheus".
+ExecReload=/usr/bin/podman kill --signal HUP %N
 
 [Install]
 WantedBy=default.target
