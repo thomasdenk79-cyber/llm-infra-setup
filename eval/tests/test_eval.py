@@ -55,13 +55,14 @@ class EvalTests(unittest.TestCase):
 
     def test_json_event_parser_and_metrics(self):
         out = '\n'.join([
-            json.dumps({"type": "tool_call", "name": "search"}),
+            json.dumps({"type": "tool_call", "name": "search", "part": {"type": "tool", "tool": "search", "state": {"status": "completed", "input": {}}}}),
             json.dumps({"part": {"type": "text", "text": "hello"}, "usage": {"prompt_tokens": 12, "completion_tokens": 3}}),
         ])
         events, text = evalmod.parse_json_events(out)
         metrics = evalmod.extract_metrics(events, 1.25)
         self.assertEqual(text, "hello")
         self.assertEqual(metrics["tool_calls"], 1)
+        self.assertEqual(metrics["tool_trace"][0]["tool"], "search")
         self.assertEqual(metrics["input_tokens"], 12)
         self.assertEqual(metrics["output_tokens"], 3)
         error_events, no_answer = evalmod.parse_json_events(json.dumps({"type": "error", "error": {"message": "gold_model_restricted"}}))

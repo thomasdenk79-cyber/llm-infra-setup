@@ -110,9 +110,18 @@ def event_type(event: Any) -> str:
 def extract_metrics(events: list[Any], elapsed: float) -> dict[str, Any]:
     input_tokens = output_tokens = 0
     tool_calls = 0
+    tool_trace = []
     for event in events:
         if event_type(event) in TOOL_EVENT_NAMES:
             tool_calls += 1
+            part = event.get("part") if isinstance(event, dict) else None
+            state = part.get("state") if isinstance(part, dict) else None
+            if isinstance(part, dict):
+                tool_trace.append({
+                    "tool": part.get("tool") or event.get("name"),
+                    "status": state.get("status") if isinstance(state, dict) else None,
+                    "input_summary": str((state.get("input") if isinstance(state, dict) else {}) or {})[:300],
+                })
         stack = [event]
         if isinstance(event, dict) and isinstance(event.get("part"), dict):
             stack.append(event["part"])
@@ -138,7 +147,7 @@ def extract_metrics(events: list[Any], elapsed: float) -> dict[str, Any]:
     if steps:
         input_tokens = sum(step.get('input', 0) for step in steps)
         output_tokens = sum(step.get('output', 0) for step in steps)
-    return {"tool_calls": tool_calls, "input_tokens": input_tokens, "output_tokens": output_tokens, "wall_seconds": round(elapsed, 3)}
+    return {"tool_calls": tool_calls, "tool_trace": tool_trace, "input_tokens": input_tokens, "output_tokens": output_tokens, "wall_seconds": round(elapsed, 3)}
 
 
 def litellm_chat(model: str, prompt: str, role_key: str | None, timeout: int) -> tuple[dict[str, Any], str, str]:
