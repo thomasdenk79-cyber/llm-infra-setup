@@ -361,7 +361,7 @@ UNIT
   cat <<'UNIT'
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 # Schonendes Neuladen ohne Container-Neustart: systemd ruft podman auf dem Host
 # auf, caddy laedt die Konfiguration im Container neu (Admin-API auf Loopback).

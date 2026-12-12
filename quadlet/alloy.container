@@ -23,7 +23,7 @@ Volume=alloy-data:/var/lib/alloy/data
 Exec=run /etc/alloy/config.alloy --server.http.listen-addr=0.0.0.0:12345 --disable-reporting
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

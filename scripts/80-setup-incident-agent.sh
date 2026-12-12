@@ -104,7 +104,7 @@ EnvironmentFile=%h/.config/llm-infra/incident-agent.env
 Exec=python3 /app/server.py
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

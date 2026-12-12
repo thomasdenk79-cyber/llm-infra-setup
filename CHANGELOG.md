@@ -3,6 +3,7 @@
 - Added the P16 RTX 3500 Ada production lane for Qwen4-35B-A3B as Basalt K8V4: Q5_K_M, pool workers 8, `kv-resident=0`, GPU0 only.
 - Added `basalt-ada.service`, loopback port 30031, binary SHA-256 verification and the `llm-basalt-ada-forwarder.service` on port 30032 for LiteLLM and Prometheus.
 - Added LiteLLM alias `qwen4-ada` and the Prometheus job `basalt-ada`; verified both chat and metrics are reachable.
+- Set P16 Quadlet containers and Ada native units to `Restart=always`; P16 is native Linux and does not require a Windows/WSL startup layer.
 
 # Aenderungsprotokoll
 ## 2026-11-18 (zweite Runde: cAdvisor, Explore-Freigabe, just-Durchreicher)

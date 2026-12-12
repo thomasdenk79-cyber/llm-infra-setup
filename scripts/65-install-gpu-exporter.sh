@@ -45,7 +45,7 @@ AddDevice=${GPU_CDI_DEVICE}
 Exec=--web.listen-address=0.0.0.0:9835
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]
@@ -71,7 +71,7 @@ PodmanArgs=--pid=host --cap-add SYS_ADMIN
 Exec=-a
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

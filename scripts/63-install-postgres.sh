@@ -22,7 +22,7 @@ PublishPort=127.0.0.1:${POSTGRES_PORT}:5432
 EnvironmentFile=%h/.config/llm-infra/postgres.env
 Volume=%h/.local/share/llm-infra/postgres:/var/lib/postgresql/data:Z,U
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 [Install]
 WantedBy=default.target

@@ -732,7 +732,7 @@ else
   bad 'Die installierte Proxy-Unit fehlt in ~/.config/containers/systemd/.' \
       './scripts/74-setup-local-proxy.sh   (danach: systemctl --user daemon-reload)'
 fi
-# Neustart-Schleifen bleiben sonst unsichtbar: Restart=on-failure holt Caddy alle
+# Neustart-Schleifen bleiben sonst unsichtbar: Restart=always holt Caddy alle
 # 15 s zurueck, und "active" kann trotzdem ein kaputtes Ziel bedeuten.
 nrestarts="$(systemctl --user show "${proxy_unit}" -p NRestarts --value 2>/dev/null)"
 ergebnis="$(systemctl --user show "${proxy_unit}" -p Result --value 2>/dev/null)"

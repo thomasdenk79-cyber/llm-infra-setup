@@ -644,4 +644,4 @@ Doku: Alloy no-such-container selbstheilend, gemessenes Retry-Fenster
 - Live lane: `basalt-ada.service` on GPU0, port 30031, plus `llm-basalt-ada-forwarder.service` on port 30032.
 - Release: `v0.7.2-ada.4-forkhead-k8v4-20261212`, source head `12289f8b2d1a9572f564d66558ed232e6066d475`, binary SHA-256 `6ce06630f99225ad1ffa513038445c122410e0cb94ab39eb3288598444794508`.
 - LiteLLM alias: `qwen4-ada`. Prometheus target: `basalt-ada` on host.containers.internal:30032.
-- Windows boot policy for WSL/systemd remains to be confirmed explicitly; P16 systemd user linger is already enabled and the unit is enabled.
+- P16 is native Linux, not WSL. Podman Quadlets and Ada native units use `Restart=always`; no Windows boot policy is required.

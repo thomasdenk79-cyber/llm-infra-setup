@@ -123,7 +123,7 @@ Volume=%h/.config/llm-infra/homepage:/app/config:Z,U
 __ICON_BINDS__
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

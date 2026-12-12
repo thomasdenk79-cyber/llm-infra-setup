@@ -55,7 +55,7 @@ Volume=${wiki_h}:/srv:Z,ro
 Volume=@CONFIG_ROOT@/config/wiki/Caddyfile:/etc/caddy/Caddyfile:Z,ro
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

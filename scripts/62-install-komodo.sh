@@ -56,7 +56,7 @@ Volume=%t/podman/podman.sock:/var/run/docker.sock
 Volume=${HOME}/.local/share/komodo:/etc/komodo:Z
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=30
 
 [Install]

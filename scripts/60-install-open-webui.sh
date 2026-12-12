@@ -70,7 +70,7 @@ EnvironmentFile=%h/.config/llm-infra/open-webui.env
 Volume=%h/.local/share/llm-infra/open-webui:/app/backend/data:Z,U
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

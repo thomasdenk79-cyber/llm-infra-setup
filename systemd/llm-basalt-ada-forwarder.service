@@ -9,7 +9,7 @@ Environment=VLLM_PUBLIC_PORT=30032
 Environment=VLLM_PUBLIC_BIND=auto
 Environment=VLLM_UPSTREAM=127.0.0.1:30031
 ExecStart=/usr/bin/python3 /srv/luni-repos/llm-infra-setup/scripts/vllm-pub-forwarder.py
-Restart=on-failure
+Restart=always
 RestartSec=3
 Nice=10
 

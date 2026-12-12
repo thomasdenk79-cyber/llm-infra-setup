@@ -143,7 +143,7 @@ HealthStartPeriod=${PENNY_HEALTH_START_SECONDS}s
 Exec=next
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=30
 # A live but hanging server is restarted by the external watchdog, because
 # systemd cannot observe the Podman health state: scripts/runtime-watchdog.sh.

@@ -24,7 +24,7 @@ PodmanArgs=--hostname=cachyos-x8664
 Exec=--path.rootfs=/host --web.listen-address=0.0.0.0:9100 --collector.textfile.directory=/var/lib/node_exporter/textfile --collector.netdev.device-exclude=^(lo|veth|tap|docker|podman|cni|br-|wg|tun) --collector.filesystem.mount-points-exclude=^(/run/user|/etc/hostname)(/.*)?$
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

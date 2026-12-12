@@ -22,7 +22,7 @@ Environment=GF_SECURITY_ADMIN_USER=admin
 Secret=grafana_admin_password,type=env,target=GF_SECURITY_ADMIN_PASSWORD
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

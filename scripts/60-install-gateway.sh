@@ -107,7 +107,7 @@ Volume=@CONFIG_ROOT@/config/litellm.yaml:/etc/litellm/config.yaml:ro,Z
 Exec=--config /etc/litellm/config.yaml --port 4000 --host 0.0.0.0
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]
@@ -139,11 +139,23 @@ model_list:
   - model_name: qwen4
     model_info:
       max_input_tokens: 262144
-      max_output_tokens: 65536
+      max_output_tokens: 8192
     litellm_params:
       model: openai/Qwen4-35B-A3B
       api_base: http://192.168.0.93:8080/v1
       api_key: sk-local-hp-qwen4
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+
+  - model_name: qwen4-ada
+    model_info:
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+    litellm_params:
+      model: openai/Qwen4-35B-A3B UD-Q5_K_M
+      api_base: http://host.containers.internal:30032/v1
+      api_key: sk-local-p16-qwen4
       num_retries: 0
       max_retries: 0
       timeout: 600
@@ -281,13 +293,6 @@ model_list:
       max_retries: 0
       timeout: 300
 
-  - model_name: gpt-6-luna
-    model_info:
-      mode: responses
-      max_input_tokens: 272000
-    litellm_params:
-      model: chatgpt/gpt-6-luna
-      reasoning_effort: high
 
   - model_name: deepseek-v4.1-flash
     litellm_params:
@@ -312,8 +317,18 @@ mcp_servers:
     url: http://host.containers.internal:18092/mcp/
     transport: http
     allow_all_keys: true
+    delegate_auth_to_upstream: true
+    extra_headers:
+      - Authorization
+    allowed_tools:
+      - ask
+      - search
+      - read
+      - remember
+      - list_sources
+      - refresh
     available_on_public_internet: false
-    timeout: 60
+    timeout: 2
 
 router_settings:
   num_retries: 3
@@ -321,11 +336,11 @@ router_settings:
   allowed_fails: 3
   cooldown_time: 60
   context_window_fallbacks:
-    - bonsai-2-27b: ["gpt-6-luna"]
     - standard-intelligent: ["standard-balanced"]
     - standard-balanced: ["standard-efficient"]
   fallbacks:
-    - qwen3.8-flash-next: ["bonsai-2-27b", "gpt-6-luna"]
+    - qwen4: ["standard-intelligent"]
+    - qwen3.8-flash-next: ["bonsai-2-27b"]
     - standard-intelligent: ["standard-balanced"]
     - standard-balanced: ["standard-efficient"]
 

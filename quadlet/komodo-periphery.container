@@ -10,6 +10,6 @@ Environment=PERIPHERY_SERVER=https://komodo.example.net
 Environment=PERIPHERY_HOST=llm-host
 Volume=%h/.local/share/komodo:/etc/komodo:Z
 [Service]
-Restart=on-failure
+Restart=always
 [Install]
 WantedBy=default.target

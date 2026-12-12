@@ -36,7 +36,7 @@ PodmanArgs=--pid=host --cgroupns=host --security-opt label=disable
 Exec=--housekeeping_interval=15s --docker_only=false --store_container_labels=false
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

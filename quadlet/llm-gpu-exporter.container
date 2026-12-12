@@ -12,7 +12,7 @@ AddDevice=nvidia.com/gpu=GPU-780d3589-9811-40ec-db66-93a9146697f3
 Exec=--web.listen-address=0.0.0.0:9835
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

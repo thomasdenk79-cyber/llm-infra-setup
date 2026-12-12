@@ -10,7 +10,7 @@ PublishPort=0.0.0.0:8080:8080
 Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=15
 
 [Install]

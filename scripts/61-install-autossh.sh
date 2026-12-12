@@ -70,7 +70,7 @@ Exec=-M 0 -N -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForward
     ${AUTOSSH_REMOTE_USER}@${AUTOSSH_REMOTE_HOST}
 
 [Service]
-Restart=on-failure
+Restart=always
 RestartSec=60
 StartLimitIntervalSec=600
 StartLimitBurst=10

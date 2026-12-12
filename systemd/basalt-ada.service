@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 ExecStart=/srv/luni-repos/llm-infra-setup/scripts/run-p16-basalt-ada.sh
-Restart=on-failure
+Restart=always
 RestartSec=15
 LimitMEMLOCK=infinity
 LimitNOFILE=1048576
