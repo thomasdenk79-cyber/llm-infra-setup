@@ -160,14 +160,23 @@ scrape_configs:
 # [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # 0.0.0.0 (SGLang launcher does; ufw limits 30000 to the LAN). The job name
 # [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # "vllm" is kept stable for dashboards/alerts regardless of runtime (vLLM or
 # [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   # SGLang); runtime-compat.yml maps sglang:* onto the vllm:* names.
+  # Job-Name "vllm" bleibt fuer Dashboards/Alerts stabil. Die tatsaechliche
+  # Laufzeit auf P16 ist seit 2026-12-12 Basalt-FN (Qwen3.8-Flash-Next,
+  # serve.server auf 127.0.0.1:8088), erreichbar ueber den Weiterleiter auf
+  # :30001 (systemd/llm-vllm-forwarder.service). Basalt liefert /metrics
+  # standardmaessig als JSON -> ?format=prometheus, wie beim basalt-Job.
   - job_name: vllm
     metrics_path: /metrics
+    params:
+      format: [prometheus]
     scrape_interval: 15s
     static_configs:
-      - targets: ["host.containers.internal:30001"]  # via llm-vllm-forwarder (73-setup-vllm-forwarder.sh); Runtime hoert nur 127.0.0.1:30000
+      - targets: ["host.containers.internal:30001"]  # via llm-vllm-forwarder (73-setup-vllm-forwarder.sh)
+        labels: { host: p16, service: basalt-fn }
 
   # P16 CachyOS LAB: Host- und DB-Metriken aus eigenen Exportern. Die Ports
-  # sind in der P16-UFW nur fuer 192.168.0.198 (diesen Host) freigegeben.
+  # waren in der P16-UFW nur fuer den frueheren Host 192.168.0.198 freigegeben
+  # (inzwischen abgeschaltet; heute: P16=.203 als Hub, HP=.93 als Subknoten).
   # Betreiber und Secrets: ora2pg-cachyos-infra-setup/scripts/db-exporters.sh.
 # [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]   - job_name: p16-node
 # [retired 20261211-040731: Ziel dauerhaft down / Dienst verworfen]     static_configs:
@@ -231,3 +240,13 @@ scrape_configs:
     static_configs:
       - targets: ["192.168.0.93:9161"]
         labels: { host: hp, service: oracle-exporter }
+
+  # Alloy shippt HP-Logs zum Hub-Loki; sein eigener HTTP-Port :12346 dient
+  # als Metrikziel (ufw auf HP laesst ihn nur aus dem LAN zu). Ohne dieses
+  # Ziel bliebe losschreibende Alloy-Gesundheit unbemerkt (Review 2026-12-13).
+  - job_name: hp-alloy
+    metrics_path: /metrics
+    scrape_interval: 60s
+    static_configs:
+      - targets: ["192.168.0.93:12346"]
+        labels: { host: hp, service: alloy }
