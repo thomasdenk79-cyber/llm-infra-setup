@@ -4,7 +4,8 @@ umask 077
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$HOME/.config/llm-infra/gateway.env"
 : "${LITELLM_MASTER_KEY:?missing LiteLLM master key}"
-export LITELLM_MASTER_KEY
+: "${KNOWLEDGE_EDI_DEVELOPER_IDS:?missing explicitly assigned EDI developer identities}"
+export LITELLM_MASTER_KEY KNOWLEDGE_EDI_DEVELOPER_IDS
 out="$HOME/.config/llm-infra/knowledge-group-keys.json"
 export out
 python3 - <<'PY'
