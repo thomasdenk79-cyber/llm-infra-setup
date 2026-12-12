@@ -28,7 +28,7 @@ exec "$WORKTREE/.venv/bin/python" -m serve.server \
   --kv k8v4 --kv-resident 0 \
   --expert-cache auto --pool-workers 8 \
   --adapt-swaps 96 --peer-adapt-swaps 0 --prefill-cpu-share 0 \
-  --vram-reserve-mib 128 --ram-reserve-mib 2048 --resident-budget-gib 24 \
-  --checkpoint-pool-mib 2048 --prompt-cache 6 \
-  --conversation-cache-mib 4096 --conversation-cache-slots 8 --conversation-cache-disk-mib 0 \
+  --vram-reserve-mib 128 --ram-reserve-mib 2048 --resident-budget-gib 12 \
+  --checkpoint-pool-mib 1024 --prompt-cache 4 \
+  --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-disk-mib 0 \
   --max-context 262144 --fit-max-tokens --ple-io ram --resident-experts
