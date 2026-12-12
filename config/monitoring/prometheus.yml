@@ -205,3 +205,29 @@ scrape_configs:
     static_configs:
       - targets: ["host.containers.internal:30032"]
         labels: { host: p16-ada, service: basalt-ada }
+
+  # --- HP-Subknoten (192.168.0.93): Exporter aus scripts/78-setup-hp-subnode.sh ---
+  # ufw auf HP laesst diese Ports nur aus 192.168.0.0/24 zu.
+  - job_name: hp-node
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["192.168.0.93:9100"]
+        labels: { host: hp, service: node-exporter }
+
+  - job_name: hp-gpu
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["192.168.0.93:9835"]
+        labels: { host: hp, service: gpu-exporter }
+
+  - job_name: hp-postgres
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["192.168.0.93:9187"]
+        labels: { host: hp, service: postgres-exporter }
+
+  - job_name: hp-oracle
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["192.168.0.93:9161"]
+        labels: { host: hp, service: oracle-exporter }

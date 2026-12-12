@@ -86,3 +86,7 @@ tempo_image_digest: sha256:4443be217c396b065ee34845534199c36fdba4dc619cb96550e22
 postgres_exporter: v0.15.0
 postgres_exporter_image: docker.io/prometheuscommunity/postgres-exporter:v0.15.0
 postgres_exporter_image_digest: sha256:31bdf410910646a05c7edde8d95ab771c9d78fbfbc26b50a52548707496c284d
+postgres_exporter: v0.21.1
+postgres_exporter_image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+oracle_exporter: 0.5.0
+oracle_exporter_image: ghcr.io/iamseth/oracledb_exporter:0.5.0

@@ -285,3 +285,7 @@ ungesichert:
 	./scripts/session-checkpoint.sh --status
 pre-commit-install:
 	pre-commit install
+
+.PHONY: hp-subnode
+hp-subnode:
+	./scripts/78-setup-hp-subnode.sh

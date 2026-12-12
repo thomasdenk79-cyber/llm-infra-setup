@@ -337,3 +337,31 @@ Anfragen Platz brauchen - das ist die Recording-Regel `sglang:kv_pool_usage
 * cAdvisor-Flags `--pid=host --cgroupns=host` erlauben Lesezugriff auf alle
   Host-Prozessstatistiken; Secret-Werte sind durch `kernel.yama.ptrace_scope=1`
   abgeschirmt. Bewusst in Kauf genommen, siehe dazu docs/COMPLIANCE.md.
+
+## HP-Subknoten (192.168.0.93)
+
+`scripts/78-setup-hp-subnode.sh` bindet HP als Subknoten an den Hub an
+(idempotent, `--check` prueft nur):
+
+- **Exporter** (ufw faerbt Ports nur aus `192.168.0.0/24` frei, P16 scrapt):
+  node-exporter `:9100`, gpu-exporter (nvidia-smi, CDI) `:9835`,
+  postgres-exporter `:9187` (pg19-lab01), oracle-exporter `:9161`
+  (ora21c-lab01/PDB EDILAB). Die DB-Exporter laufen `Network=host` und
+  verbinden sich ueber die auf Loopback veroeffentlichten DB-Ports (55432/1521)
+  der separaten rootful-Podman-Instanz `/srv/podman/storage/ora2pg-cachyos-lab`.
+- **Dozzle-Agent** `:7007`: P16s Dozzle zeigt HP ueber
+  `DOZZLE_REMOTE_AGENT=192.168.0.93:7007|HP` im Host-Waehler
+  (siehe `quadlet/dozzle.container`, `/data`-Volume fuer UI-verwaltete Hosts).
+- **Alloy** (`config/monitoring/alloy-hp.alloy`): Container-Logs (Podman-Socket)
+  + Benutz-Journal von `qwen4-basalt-hp` -> Hub-Loki `192.168.0.203:3100`,
+  Labels `stack=llm-infra`, `host=hp`.
+- **DB-Monitoring-Nutzer**: `pgexporter` (pg_monitor) und `ora_exporter`
+  (PDB, SELECT_CATALOG_ROLE) mit Zufallspasswoertern; DSNs in
+  `~/.config/llm-infra/hp-db-exporters.env` (0600, nie in Git).
+- **P16-Seite**: `prometheus.yml`-Jobs `hp-node/hp-gpu/hp-postgres/hp-oracle`
+  (`systemctl --user reload prometheus.service` nach Deploy).
+
+Quadlets werden zur Laufzeit in `~/.config/containers/systemd/` erzeugt
+(Hostmuster wie `70-setup-hp-mcp-forwarders.sh`); Bildpinse kommen aus
+`versions.lock`. Bekannte Grenze: `qwen4-basalt-hp` `/health` bleibt 200, auch
+wenn die Engine tot ist (siehe Memory-Note `beob-2026-12-12-basalt-engine-dead-window`).

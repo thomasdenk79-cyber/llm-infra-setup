@@ -1,0 +1,80 @@
+// HP-Subknoten: Log-Sammlung nach dem Hub-Loki (P16, 192.168.0.203:3100).
+//
+// Erzeugt/gerendert wird das Quadlet zur Laufzeit von
+// scripts/78-setup-hp-subnode.sh (hp-alloy.container). Zwei Quellen:
+//
+//  1. Container-Socket (Docker-kompatible API des rootless Podman):
+//     Quadlet-Container mit json/file-Log-Treiber (prometheus, ediwiki-restore).
+//     Wichtig wie auf P16 (siehe config/monitoring/alloy.alloy): der Schragschrich
+//     aus __meta_docker_container_name wird per relabel entfernt, sonst alle
+//     Container ununterscheidbar.
+//
+//  2. Benutz-Journal fuer qwen4-basalt-hp: Der Basalt-Container loggt per
+//     journald-Treiber; fuer diesen liefert der Socket-API-Stream KEINE Logs
+//     (praxisbefund P16, vLLM-Problem in alloy.alloy dokumentiert). Die Ausgabe
+//     steht im Benutz-Journal (journalctl --user, Feld CONTAINER_NAME).
+//
+// Labels: stack=llm-infra (wie P16), host=hp trennt die Quelle in Grafana/Loki.
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "containerlogs"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.parse.receiver]
+  labels     = { stack = "llm-infra", host = "hp" }
+}
+
+loki.relabel "basalt_journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal_container_name"]
+    regex         = "qwen4-basalt-hp"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__journal_container_name"]
+    target_label  = "container"
+  }
+}
+
+loki.source.journal "basalt" {
+  forward_to    = [loki.write.hub.receiver]
+  relabel_rules = loki.relabel.basalt_journal.rules
+  path          = "/var/log/journal"
+  matches       = "CONTAINER_NAME=qwen4-basalt-hp"
+  labels        = { job = "containerlogs", stack = "llm-infra", host = "hp" }
+  max_age       = "2h"
+}
+
+loki.process "parse" {
+  stage.timestamp {
+    source            = "time"
+    format            = "RFC3339"
+    action_on_failure = "fudge"
+  }
+  forward_to = [loki.write.hub.receiver]
+}
+
+loki.write "hub" {
+  endpoint {
+    url = "http://192.168.0.203:3100/loki/api/v1/push"
+  }
+}
