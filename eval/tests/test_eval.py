@@ -73,6 +73,6 @@ class KnowledgeRoleScopeTests(unittest.TestCase):
         for role in evalmod.ROLE_ORDER:
             self.assertEqual(metadata(role, 'knowledge-group-'+role, 'knowledge-group')['knowledge_tenants'], ['edi-business'])
         self.assertEqual(metadata('luni', 'ADMIN_THOMAS', None)['knowledge_tenants'], ['luni-private','edi-business'])
-        self.assertEqual(metadata('luni', 'JOHANNES', None)['knowledge_tenants'], ['edi-business'])
+        self.assertEqual(metadata('luni', 'fixture-developer', None, {'FIXTURE-DEVELOPER'})['knowledge_tenants'], ['edi-business'])
         self.assertEqual(metadata('luni', 'unrelated-lab', None)['knowledge_tenants'], ['luni-private'])
         self.assertIsNone(metadata('other', 'unspecified', None))

@@ -22,5 +22,5 @@ p.parent.mkdir(parents=True,exist_ok=True)
 p.write_text(json.dumps(existing,indent=2)+'\n');os.chmod(p,0o600)
 PY
 podman cp "$root/scripts/sync-knowledge-role-metadata.py" litellm:/tmp/sync-knowledge-role-metadata.py
-podman exec litellm python /tmp/sync-knowledge-role-metadata.py
+podman exec --env KNOWLEDGE_EDI_DEVELOPER_IDS litellm python /tmp/sync-knowledge-role-metadata.py
 "$root/scripts/refresh-knowledge-role-scope.sh"
