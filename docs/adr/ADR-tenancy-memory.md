@@ -34,6 +34,7 @@ Lint rule: missing `access` fails; regex/gitleaks hit in a non-`secret` concept 
 ## Decision 3: enforcement chain (single point = LiteLLM)
 1. Browser: Entra ID login (later; OpenShift OAuth proxy / oauth2-proxy) -> group claim -> server-side role API key (one virtual key per role, stored as OpenShift secret) -> LiteLLM.
 2. Agents/power users: personal LiteLLM virtual key, assigned to a team = role.
+   EDI group keys are EDI-only. The assigned personal administrator combines `edi-business` and `luni-private`; a code-write role alone does not grant lab membership. A lab-only identity must not acquire EDI scope from the lab team name. Legacy personal developer assignments on the lab team need explicit provisioning.
 3. LiteLLM passes `team`/`role` to the MCP via server-set header (`x-luni-role`, `x-luni-user`); clients cannot set it (LiteLLM strips client-provided values).
 4. Require the caller's tenant AND either the baseline rank or the developer exception (`edi-3rd-dev`, `access: confidential`, exact `dev` tag in parsed frontmatter). Untagged confidential stays ops-only. Secret is excluded before indexing. Apply equivalent checks to cited reads as to search. Tool arguments can only narrow scope. No role header -> `public` only.
 5. Audit: every MCP call logs user, role, query hash, returned concept ids.
