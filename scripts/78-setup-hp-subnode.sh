@@ -263,8 +263,13 @@ Description=Dozzle agent (HP) - Log-Endpunkt fuer den Hub-Dozzle auf P16
 [Container]
 Image=${dozzle_img}
 ContainerName=hp-dozzle-agent
-PublishPort=0.0.0.0:7007:7007
-Environment=DOZZLE_PORT=7007
+# Network=host: Der Agent lauscht im agent-Modus standardmaessig auf :7007
+# (DOZZLE_PORT wird von v8.14.7 nicht erkannt - "Unexpected environment
+# variable" im Log). Pasta-PublishPort wurde auf diesem Host nicht korrekt
+# weitergeleitet (pasta hoerte 0.0.0.0:7007, gab die Verbindung aber leer
+# zurueck); host ist das bewaehrte Muster auf HP (basalt, prometheus,
+# node-exporter). bindv6only=0 -> der [::]-Listener nimmt IPv4 an.
+Network=host
 Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
 Exec=agent
 
