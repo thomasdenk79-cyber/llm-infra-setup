@@ -588,20 +588,35 @@ extract_ca() {
   log "CA gespeichert: ${CA_FILE} (Subject: $(openssl x509 -in "${CA_FILE}" -noout -subject 2>/dev/null | cut -c1-80))"
 }
 
+ca_bundle_rebuild() {
+  # Der p11-kit-Anker allein reicht fuer curl/Browser nicht: das System-Bundle
+  # muss neu gebaut werden. Fedora/RHEL: update-ca-trust. Ubuntu/Debian:
+  # update-ca-certificates liest nur /usr/local/share/ca-certificates - die
+  # p11-kit-Anker ignoriert es, die CA-Datei muss zusaetzlich dorthin.
+  # Befund 2026-12-13 (P16/Ubuntu): Anker gesetzt, Bundle alt, curl brauchte -k.
+  if have update-ca-trust; then
+    sudo -n update-ca-trust || log "WARNUNG: update-ca-trust lief nicht - von Hand: sudo update-ca-trust"
+  elif have update-ca-certificates; then
+    sudo -n install -m 0644 "${CA_FILE}" /usr/local/share/ca-certificates/caddy-local-authority-root.crt \
+      || die "install nach /usr/local/share/ca-certificates schlug fehl (sudo -n pruefen)"
+    sudo -n update-ca-certificates || log "WARNUNG: update-ca-certificates lief nicht - von Hand: sudo update-ca-certificates"
+  fi
+}
+
 ca_import() {
   need_cmd trust 'Jetzt ausführen: sudo pacman -S p11-kit (Vertrauenswerkzeug, wie in 72-setup-opencode.py)'
   extract_ca
   if ca_im_systemtrust; then
-    log "Caddy-CA ist bereits im Systemtrust"
-    return 0
+    log "Caddy-CA ist bereits im Systemtrust (Anker)"
+  else
+    sudo -n trust anchor --store "${CA_FILE}" \
+      || die "trust anchor --store ${CA_FILE} schlug fehl - sudo -n pruefen und von Hand nachholen"
   fi
-  sudo -n trust anchor --store "${CA_FILE}" \
-    || die "trust anchor --store ${CA_FILE} schlug fehl - sudo -n pruefen und von Hand nachholen"
-  if have update-ca-trust; then
-    sudo -n update-ca-trust || log "WARNUNG: update-ca-trust lief nicht - von Hand: sudo update-ca-trust , danach pruefen mit: trust list --filter=ca-anchors | grep -i caddy"
-  fi
-  log 'Caddy-CA im Systemtrust verankert (curl ohne -k und Browser ohne Warnung)'
-  log "Entfernen: sudo trust anchor --remove ${CA_FILE}"
+  # Immer neu bauen: Der Anker kann gesetzt sein, ohne dass das Bundle aktuell
+  # ist (Ubuntu-Fall oben) - ein frueher Return ware dann zu frueh.
+  ca_bundle_rebuild
+  log 'Caddy-CA verankert und System-Bundle neu gebaut (curl ohne -k, Browser ohne Warnung)'
+  log "Entfernen: sudo trust anchor --remove ${CA_FILE}; unter Ubuntu/Debian zusaetzlich /usr/local/share/ca-certificates/caddy-local-authority-root.crt loeschen und sudo update-ca-certificates"
 }
 
 ca_export() {
