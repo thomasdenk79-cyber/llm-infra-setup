@@ -165,13 +165,17 @@ scrape_configs:
   # serve.server auf 127.0.0.1:8088), erreichbar ueber den Weiterleiter auf
   # :30001 (systemd/llm-vllm-forwarder.service). Basalt liefert /metrics
   # standardmaessig als JSON -> ?format=prometheus, wie beim basalt-Job.
+  # Ziel ist die IP, nicht host.containers.internal: Das serve.server-Protokoll
+  # der FN-Builds hat DNS-Rebinding-Schutz (serve/security.py host_allowed)
+  # und laesst nur IPs, localhost und bekannte Namen durch - der DNS-Name
+  # ergaebe 403 (gemessen 2026-12-13). IPs bestehen die Pruefung immer.
   - job_name: vllm
     metrics_path: /metrics
     params:
       format: [prometheus]
     scrape_interval: 15s
     static_configs:
-      - targets: ["host.containers.internal:30001"]  # via llm-vllm-forwarder (73-setup-vllm-forwarder.sh)
+      - targets: ["192.168.0.203:30001"]  # via llm-vllm-forwarder (73-setup-vllm-forwarder.sh)
         labels: { host: p16, service: basalt-fn }
 
   # P16 CachyOS LAB: Host- und DB-Metriken aus eigenen Exportern. Die Ports
