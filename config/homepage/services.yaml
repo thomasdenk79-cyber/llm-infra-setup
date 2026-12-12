@@ -463,6 +463,92 @@
           src: http://P16.local:3000/grafana/d-solo/llm-infra-host?kiosk&theme=dark&panelId=29372&from=now-6h&to=now
           allowScrolling: "no"
           classes: h-64
+- HP-Subknoten:
+    # Hub-und-Subknoten-Observability (2026-12-13): HP-Telemetrie scrapt der
+    # P16-Prometheus (Jobs hp-node/hp-gpu/hp-postgres/hp-oracle aus
+    # scripts/78-setup-hp-subnode.sh), Logs laufen ueber Alloy zum Hub-Loki
+    # ({host="hp"}), Container-Logs liefert der Dozzle-Agent zum P16-Dozzle
+    # (Host-Waehler: P16 + HP). LAN-Einstieg: https://homepage.p16/.
+    - HP-Rechner:
+        icon: /icons/linux.svg
+        href: http://P16.local:3000/grafana/d/llm-infra-host
+        description: HP (192.168.0.93) - Host-Metriken, Job hp-node
+        widget:
+          type: prometheusmetric
+          url: http://prometheus:9090
+          metrics:
+            - label: CPU
+              query: 100 - (avg(rate(node_cpu_seconds_total{job="hp-node",mode="idle"}[5m])) * 100)
+              format:
+                type: number
+                suffix: " %"
+            - label: Last 5 min
+              query: node_load5{job="hp-node"}
+            - label: RAM belegt
+              query: (node_memory_MemTotal_bytes{job="hp-node"} - node_memory_MemAvailable_bytes{job="hp-node"}) / 1073741824
+              format:
+                type: number
+                suffix: " GiB"
+            - label: Betriebszeit
+              query: (time() - node_boot_time_seconds{job="hp-node"}) / 3600
+              format:
+                type: number
+                suffix: " h"
+    - HP-GPU:
+        icon: /icons/nvidia.svg
+        href: http://P16.local:3000/grafana/d/llm-infra-gpu
+        description: HP RTX PRO 4000 Blackwell (Job hp-gpu)
+        siteMonitor: http://192.168.0.93:9835/metrics
+        widget:
+          type: prometheusmetric
+          url: http://prometheus:9090
+          metrics:
+            - label: Auslastung
+              query: nvidia_smi_utilization_gpu_ratio{job="hp-gpu"} * 100
+              format:
+                type: number
+                suffix: " %"
+            - label: Temperatur
+              query: nvidia_smi_temperature_gpu{job="hp-gpu"}
+              format:
+                type: number
+                suffix: " °C"
+            - label: Power
+              query: nvidia_smi_power_draw_watts{job="hp-gpu"}
+              format:
+                type: number
+                suffix: " W"
+            - label: VRAM belegt
+              query: nvidia_smi_memory_used_bytes{job="hp-gpu"} / 1073741824
+              format:
+                type: number
+                suffix: " GiB"
+    - HP-Datenbanken:
+        icon: /icons/postgresql.svg
+        href: http://P16.local:9090/targets
+        description: pg19-lab01 (hp-postgres) und ora21c-lab01/PDB EDILAB (hp-oracle) - Wert 1 = up
+        widget:
+          type: prometheusmetric
+          url: http://prometheus:9090
+          metrics:
+            - label: PostgreSQL
+              query: pg_up{job="hp-postgres"}
+            - label: Oracle
+              query: oracledb_up{job="hp-oracle"}
+    - Container-Logs (Dozzle):
+        icon: /icons/dozzle.svg
+        href: https://dozzle.p16/
+        description: Container-Logs von P16 und HP - der Host-Waehler zeigt beide Rechner
+        siteMonitor: http://dozzle:8080/
+    - Grafana (Vollbild):
+        icon: /icons/grafana.svg
+        href: https://grafana.p16/grafana/
+        description: Alle Dashboards ueber den LAN-Einstieg (anonymes Lesen, HTTPS)
+        siteMonitor: http://grafana:3000/grafana/api/health
+    - Basalt-Ada-Konsole:
+        icon: /icons/sglang.svg
+        href: http://192.168.0.203:30032/
+        description: qwen4-ada Konsole (P16-Weiterleiter :30032)
 - Betrieb - Lage:
     - Alarm-Lage:
         icon: /icons/alertmanager.svg
