@@ -49,6 +49,11 @@ HP_UNITS=(hp-dozzle-agent hp-node-exporter hp-gpu-exporter hp-postgres-exporter 
 ora_podman() { sudo -n podman --root "${ORA2PG_ROOT}" --runroot "${ORA2PG_RUNROOT}" "$@"; }
 lock_feld() { awk -F': ' -v f="$1" '$1==f{gsub(/ /,"",$2); print $2; exit}' "${root}/versions.lock" 2>/dev/null || true; }
 port_up() { local c; c=$(curl -s -o /dev/null --max-time 3 -w '%{http_code}' "http://127.0.0.1:$1/" 2>/dev/null || true); [[ "$c" != "000" ]]; }
+# Der Dozzle-Agent spricht gRPC ueber TLS (Dozzle v8.x: internal/agent -
+# eingebettetes Selbstsigniert-Zertifikat, Client mit InsecureSkipVerify).
+# Eine HTTP-Sonde (curl http://...) scheitert daher immer mit "Empty reply",
+# auch wenn der Agent gesund ist. Zu pruefen ist der TLS-Handshake.
+port_up_tls() { echo | timeout 5 openssl s_client -connect "127.0.0.1:$1" >/dev/null 2>&1; }
 
 check_only=0
 [[ "${1:-}" == "--check" ]] && check_only=1
@@ -60,9 +65,10 @@ if (( check_only )); then
   done
   systemctl --user is-active --quiet podman.socket || { printf 'FEHLT: podman.socket ist nicht aktiv\n'; missing=1; }
   [[ -f "${DB_EXPORTERS_ENV}" ]] || { printf 'FEHLT: %s fehlt\n' "${DB_EXPORTERS_ENV}"; missing=1; }
-  for p in 9100 9835 9187 9161 7007; do
+  for p in 9100 9835 9187 9161; do
     port_up "$p" || { printf 'FEHLT: Port %s antwortet nicht\n' "$p"; missing=1; }
   done
+  port_up_tls 7007 || { printf 'FEHLT: Port 7007 (Dozzle-Agent, TLS) antwortet nicht\n'; missing=1; }
   (( missing == 0 )) && printf 'OK: HP-Subknoten vollstaendig\n'
   exit "${missing}"
 fi
@@ -327,9 +333,10 @@ for u in "${HP_UNITS[@]}"; do
     fail=1
   fi
 done
-for p in 9100 9835 9187 9161 7007; do
+for p in 9100 9835 9187 9161; do
   if port_up "$p"; then log "OK:   Port ${p} antwortet"; else log "WARNUNG: Port ${p} antwortet nicht (noch)"; fail=1; fi
 done
+if port_up_tls 7007; then log "OK:   Port 7007 (Dozzle-Agent, TLS-Handshake)"; else log "WARNUNG: Port 7007 antwortet nicht (noch)"; fail=1; fi
 
 if (( fail == 0 )); then
   log "HP-Subknoten komplett. Naechste Schritte am Hub (P16):"
