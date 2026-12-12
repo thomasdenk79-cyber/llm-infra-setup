@@ -113,6 +113,8 @@ Das Repository ist das einzige Backup dieser Arbeit. Deshalb gilt fuer jeden Sch
 | `scripts/75-setup-local-dns.sh` | Namensaufloesung fuer die LAN-Namen im Netz (dnsmasq-Zone `*.<LAN_DOMAIN>`, keine Weiterleitung, nur auf `LAN_BIND_IPS`), `--plan\|--render\|--check\|--remove`; Clients brauchen damit keine hosts-Datei |
 | `scripts/76-setup-runtime-unit.sh` | Laufzeit-Unit aus dem laufenden Container aufnehmen (`--import-from-container`) und bauen, `--check` |
 | `scripts/incident-agent/server.py` | Vorfallsagent: Webhook, Tickets (SQLite), Beweise, KI-Hypothese mit Zuversicht, Kunden-/Hotline-/Betriebsstatus |
+| `integrations/nagios/notify-knowledge-incident.sh` | unverbundenes Nagios-Muster, das strukturierte Vorfaelle an Knowledge MCP sendet |
+| `scripts/sync-edi-incident-notes.ps1` | Windows-Planaufgabe: p16-Outbox nach `edi-ai-coding` kopieren, validieren, committen, pushen |
 | `scripts/set-maintenance.sh` | Wartungsfenster ein-/ausplanen (Statusseiten melden dann MAINTENANCE) |
 | `scripts/grafana-dashboard-qualitaet.mjs` | Abnahme: Screenshot + DOM-Pruefung je Dashboard nach `docs/screenshots/` |
 | `scripts/collect-host-facts.sh` | Host-Kennzahlen als Textdatei fuer den node_exporter |

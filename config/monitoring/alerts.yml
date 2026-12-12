@@ -17,6 +17,22 @@ groups:
         labels: { severity: warning }
         annotations: { summary: "Knowledge MCP metrics endpoint is unavailable" }
 
+      - alert: KnowledgeRepoIndexLag
+        expr: knowledge_repo_index_lag_seconds > 7200
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Knowledge repository {{ $labels.repository }} is more than 2 hours behind its HEAD"
+          description: "Check the p16 mirror post-receive hook, then systemctl --user start llm-knowledge-reindex.service."
+
+      - alert: KnowledgeIncidentIndexLag
+        expr: knowledge_incident_lag_seconds > 5
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Knowledge incident writes exceed the 5 second synchronous-index target"
+          description: "Inspect llm-knowledge-mcp.service logs and the embedding endpoint; incident FTS remains available if embedding fails."
+
   - name: runtime
     rules:
       - alert: RuntimeNichtErreichbar

@@ -41,6 +41,21 @@
           stream: /icons/luni-moon.svg
           fit: contain
           classes: h-40
+- EDI - Gesundheitslage:
+    - Aktive EDI-Vorfaelle:
+        icon: /icons/alertmanager.svg
+        href: http://P16.local:18092/incidents?access=public
+        description: Oeffentliche EDI-Zusammenfassungen aus dem Knowledge-Dienst
+        widget:
+          type: customapi
+          url: http://host.containers.internal:18092/incidents?access=public
+          mappings:
+            - field: incidents[0].status
+              label: Zustand
+            - field: incidents[0].severity
+              label: Schweregrad
+            - field: incidents[0].public_summary
+              label: Meldung
 - KPI-Band:
     - Schreibrate:
         icon: /icons/sglang.svg
