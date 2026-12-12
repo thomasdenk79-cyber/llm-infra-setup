@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-for work in /srv/edi-repos/devops/edi-ai-coding /srv/edi-repos/devops/edi-wiki-okf /srv/edi-repos/framework/edi-modernization-inventory-2026; do
+for work in /srv/edi-repos/devops/edi-ai-coding /srv/edi-repos/framework/edi-wiki-okf /srv/edi-repos/framework/edi-modernization-inventory-2026; do
  [[ -d "$work/.git" ]] || { echo "missing EDI snapshot: $work" >&2; continue; }
  printf '%s %s\n' "$work" "$(git -C "$work" rev-parse --short=12 HEAD)"
 done
