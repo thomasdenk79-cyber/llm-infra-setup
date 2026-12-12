@@ -120,6 +120,7 @@ Neu aktiv in `config/monitoring/prometheus.yml`:
 | `alertmanager` | `alertmanager:9093` | Alarmweg kaputt -> `AlarmwegFehlt` |
 | `caddy` | `llm-proxy:8080` | Der LAN-Proxy ist ein eigener Dienst und braucht ein Metrikziel (Regel in `AGENTS.md`). Der Port ist nicht veroeffentlicht; durchgereicht wird nur `/metrics` auf den Caddy-Admin-Endpunkt, der den Host-Wert auf `127.0.0.1:2019` braucht (sonst 403) |
 | `vllm` | `host.containers.internal:30000` | Runtime metrics (vLLM or SGLang) scraped directly on the stable runtime port via the host gateway (`AddHost=host.containers.internal:host-gateway`); the runtime must bind 0.0.0.0. `config/monitoring/runtime-compat.yml` records `sglang:*` under the `vllm:*` names used by dashboards and alerts |
+| `basalt-ada` | `host.containers.internal:30032` | Ada Forkhead Qwen4-35B-A3B K8V4 metrics from `/metrics?format=prometheus`; engine stays loopback-only on 30031 and is reached through `llm-basalt-ada-forwarder.service` on 30032 |
 
 Nach jeder Aenderung an `config/monitoring/prometheus.yml` oder `alerts.yml`:
 `systemctl --user reload prometheus.service` (SIGHUP). Prometheus kennt kein

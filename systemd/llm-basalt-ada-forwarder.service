@@ -1,0 +1,17 @@
+[Unit]
+Description=Basalt Ada Qwen4-35B-A3B loopback forwarder
+Documentation=file:///srv/luni-repos/llm-infra-setup/docs/status.md
+After=network.target basalt-ada.service
+Wants=basalt-ada.service
+
+[Service]
+Environment=VLLM_PUBLIC_PORT=30032
+Environment=VLLM_PUBLIC_BIND=auto
+Environment=VLLM_UPSTREAM=127.0.0.1:30031
+ExecStart=/usr/bin/python3 /srv/luni-repos/llm-infra-setup/scripts/vllm-pub-forwarder.py
+Restart=on-failure
+RestartSec=3
+Nice=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,18 @@
+[Unit]
+Description=Basalt Ada Qwen4-35B-A3B Forkhead K8V4
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/srv/luni-repos/llm-infra-setup/scripts/run-p16-basalt-ada.sh
+Restart=on-failure
+RestartSec=15
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+Environment=PYTHONUNBUFFERED=1
+Environment=CUDA_DEVICE_ORDER=PCI_BUS_ID
+Environment=CUDA_VISIBLE_DEVICES=0
+
+[Install]
+WantedBy=default.target

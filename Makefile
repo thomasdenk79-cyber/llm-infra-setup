@@ -235,6 +235,18 @@ deploy-non-gpu:
 	./scripts/deploy-non-gpu.sh
 deploy-ready:
 	./scripts/deploy-ready.sh
+basalt-ada-plan:
+	./scripts/install-p16-basalt-ada.sh --plan
+basalt-ada:
+	./scripts/install-p16-basalt-ada.sh --apply
+basalt-ada-check:
+	./scripts/install-p16-basalt-ada.sh --check
+basalt-ada-forwarder-plan:
+	./scripts/77-setup-basalt-ada-forwarder.sh --plan
+basalt-ada-forwarder:
+	./scripts/77-setup-basalt-ada-forwarder.sh --apply
+basalt-ada-forwarder-check:
+	./scripts/77-setup-basalt-ada-forwarder.sh --check
 apply-units:
 	./scripts/apply-runtime-unit.sh
 wait:

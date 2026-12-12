@@ -46,7 +46,7 @@ LEGACY_UNITS=(gpu-exporter.container node-exporter.container)
 # Plain-User-Units, die dieses Repo zusaetzlich zu den Quadlets aus systemd/
 # installiert. Zusammen mit INFERENCE_UNITS und OBSERVABILITY_UNITS ergibt das
 # die Menge der Dienste, deren Zustand der Kennzahlensammler berichtet.
-HOST_UNITS=(llm-reverse-tunnel llm-vllm-forwarder)
+HOST_UNITS=(llm-reverse-tunnel llm-vllm-forwarder llm-basalt-ada-forwarder)
 
 # Timer, deren Ablauf der Betrieb erwartet (Namen ohne .timer).
 MONITOR_TIMERS=(llm-infra-collect-facts llm-runtime-watchdog llm-litellm-watchdog

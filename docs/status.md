@@ -8,6 +8,18 @@ Pennyroyal-Kaltstarts, Tuning-Runden) stehen im `CHANGELOG.md` und im
 Git-Verlauf: `git show HEAD:docs/status.md`. Fortsetzungsanker ist
 `docs/HANDOFF.md`.
 
+
+## Ada Forkhead K8V4 (2026-12-12)
+
+- **Production candidate:** `v0.7.2-ada.4-forkhead-k8v4-20261212`, source head `12289f8b2d1a9572f564d66558ed232e6066d475`, release binary SHA-256 `6ce06630f99225ad1ffa513038445c122410e0cb94ab39eb3288598444794508`.
+- **Runtime:** Qwen4-35B-A3B UD-Q5_K_M, K8V4 KV cache, `kv-resident=0`, pool workers `8`, GPU0 only. GPU1/RTX PRO 6000 is not used.
+- **Loopback engine:** port `30031`, unit `basalt-ada.service`, enabled for user systemd. Host name allowed: `host.containers.internal`.
+- **Container forwarder:** port `30032`, unit `llm-basalt-ada-forwarder.service`, upstream `127.0.0.1:30031`. LiteLLM and Prometheus use the forwarder.
+- **LiteLLM:** alias `qwen4-ada` routes to `openai/Qwen4-35B-A3B UD-Q5_K_M` through `host.containers.internal:30032/v1`; existing `qwen4` remains the HP lane.
+- **Prometheus:** job `basalt-ada`, target `host.containers.internal:30032`, verified `up`; existing HP job `basalt` remains `up`.
+- **Smoke:** direct forwarder chat and LiteLLM chat both returned HTTP 200. GPU0 used 11796 MiB, GPU1 remained separate.
+- **Commands:** `make basalt-ada-plan`, `make basalt-ada`, `make basalt-ada-check`, `make basalt-ada-forwarder-check`.
+
 ## Verifizierter Zustand (2026-11-16)
 
 ### CDI-Beschreibung

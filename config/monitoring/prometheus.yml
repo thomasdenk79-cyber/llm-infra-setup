@@ -181,3 +181,12 @@ scrape_configs:
     static_configs:
       - targets: ["192.168.0.93:8080"]
         labels: { host: hp, service: basalt }
+
+  - job_name: basalt-ada
+    metrics_path: /metrics
+    params:
+      format: [prometheus]
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["host.containers.internal:30032"]
+        labels: { host: p16-ada, service: basalt-ada }
