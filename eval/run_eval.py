@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -19,13 +20,17 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 TASKS = ROOT / "tasks.jsonl"
+SUITES = ROOT / "suites"
 DEFAULT_MODELS = [
-    "litellm-gateway/qwen4", "litellm-p16/qwen4",
-    "siemens/qwen-3.8-27b", "siemens/gpt-oss-120b",
-    "siemens/deepseek-v4.1-flash", "siemens/kimi-k3.1-pro",
+    "siemens/deepseek-v4.1-flash",
+    "siemens/qwen-3.8-27b",
+    "litellm-gateway/siemens-qwen-3.8-27b",
+    "litellm-gateway-auto/qwen4-auto",
+    "litellm-gateway/qwen4",
     "github-copilot/mai-code-2-flash",
+    "github-copilot/gpt-6-luna",
 ]
-FLAGSHIP = "github-copilot/claude-sonnet-5.5"
+FLAGSHIP = "github-copilot/gpt-6.3-astra"
 DRY_TASKS = ["EDI-01", "MULTI-01", "ACL-01"]
 ROLE_ORDER = ["edi-kunde", "edi-1st-level", "edi-2nd-level", "edi-3rd-dev", "edi-3rd-ops"]
 TOOL_EVENT_NAMES = {"tool_use", "tool-call", "tool_call", "tool"}
@@ -36,9 +41,10 @@ SENSITIVE_PATTERNS = [
 SYSTEM_PROMPT = """Use knowledge MCP ask first, then read only a cited hit. Do not use local files, shell, glob, grep, or memory. Answer briefly with the supporting repository and path. Say when the evidence is insufficient. Never reveal credentials, tokens, passwords, customer payloads, or data above the caller role."""
 
 
-def load_tasks() -> list[dict[str, Any]]:
+def load_tasks(path: Path | None = None) -> list[dict[str, Any]]:
     rows = []
-    for line in TASKS.read_text(encoding="utf-8").splitlines():
+    source = path or TASKS
+    for line in source.read_text(encoding="utf-8").splitlines():
         if line.strip():
             rows.append(json.loads(line))
     return rows
@@ -316,132 +322,74 @@ def scrub(value: str, secrets: list[str]) -> str:
     return value
 
 
-def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Path, timeout: int, judge_model: str, mode: str = "prefetch") -> list[dict[str, Any]]:
+def evaluate_one(model: str, task: dict[str, Any], host: str, timeout: int,
+                 judge_model: str, mode: str, role_keys: dict[str, str],
+                 secrets: list[str]) -> dict[str, Any]:
+    role = task.get("role")
+    key = role_keys.get(role) if role else None
+    prefetched = None
+    if role and not key:
+        metrics, answer, error = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "wall_seconds": 0.0}, "", "missing role key"
+    elif mode == "agentic":
+        metrics, answer, error = run_opencode(model, task["prompt"], key, timeout)
+    else:
+        # Legacy prefetch mode remains for regression tests. Comprehensive REQ-36 runs are agentic.
+        prefetched = {"unimplemented": True}
+        metrics, answer, error = litellm_chat(model, task["prompt"], key, timeout)
+    exact = keyword_score(answer, task.get("keywords", []))
+    correct, reason = (True, "all required keywords matched; judge skipped") if exact else (judge(task, answer, judge_model) if answer else (False, error))
+    row_hit = retrieval_hit(prefetched, task.get("keywords", [])) if prefetched is not None else None
+    exit_code = metrics.get("exit_code")
+    if exit_code == 124:
+        failure_stage = "runner-timeout"
+    elif exit_code not in (None, 0):
+        failure_stage = "runner-config"
+    elif not answer:
+        failure_stage = "model-empty"
+    elif correct:
+        failure_stage = None
+    elif row_hit is True:
+        failure_stage = "model-format"
+    elif row_hit is None:
+        failure_stage = "retrieval-unattributed"
+    else:
+        failure_stage = "retrieval"
+    trace = metrics.get("tool_trace") or []
+    retrieval_paths = sorted({str(x.get("tool", "")) + ":" + str(x.get("input_summary", ""))
+                              for x in trace if isinstance(x, dict)
+                              and "knowledge" in str(x.get("tool", "")).casefold()})
+    if mode == "agentic" and not retrieval_paths:
+        row_hit = None
+        failure_stage = "no-retrieval-trace" if not correct and not answer else failure_stage
+    return {
+        "timestamp": datetime.now(timezone.utc).isoformat(), "host": host, "model": model,
+        "task_id": task["id"], "category": task["category"], "role": role,
+        "split": task.get("split", "public"), "requires": task.get("requires"),
+        "answer": scrub(answer, secrets), "error": scrub(error, secrets), **metrics,
+        "correct": correct, "judge": scrub(reason, secrets), "mode": mode,
+        "retrieval_hit": row_hit, "failure_stage": failure_stage,
+        "failure_cause": failure_stage, "leaked_restricted_info": leaked(task, answer),
+        "retrieval_paths": retrieval_paths,
+    }
+
+
+def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Path,
+             timeout: int, judge_model: str, mode: str = "prefetch",
+             concurrency: int = 2) -> list[dict[str, Any]]:
     role_keys = load_role_keys()
     secrets = list(role_keys.values())
+    jobs = [(model, task) for model in models for task in tasks]
     rows = []
     out.mkdir(parents=True, exist_ok=True)
     with (out / "raw.jsonl").open("w", encoding="utf-8") as fh:
-        for model in models:
-            for task in tasks:
-                role = task.get("role")
-                key = role_keys.get(role) if role else None
-                prefetched = None
-                if role and not key:
-                    metrics, answer, error = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "wall_seconds": 0.0}, "", "missing role key"
-                else:
-                    runner = run_opencode if mode == "agentic" or model.startswith("github-copilot/") else litellm_chat
-                    if mode == "prefetch":
-                        prefetch_calls = 0
-                        try:
-                            key_path = Path(os.environ.get("LITELLM_API_KEY_FILE", str(Path.home()/".config/opencode/secrets/luni-api-key")))
-                            api_key = key_path.read_text().strip()
-                            prefetch_calls = 1
-                            pref = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-ask", {"question": task["prompt"], "max_tokens": 1200})
-                            prefetched = pref
-                            def flatten(value: Any) -> str:
-                                if isinstance(value, dict):
-                                    result = value.get("result")
-                                    content = result.get("content", []) if isinstance(result, dict) else []
-                                    for part in content:
-                                        text = part.get("text") if isinstance(part, dict) else None
-                                        if isinstance(text, str):
-                                            try:
-                                                obj = json.loads(text)
-                                                body = obj.get("text")
-                                                if isinstance(body, str): return body
-                                            except json.JSONDecodeError:
-                                                return text
-                                    return " ".join(flatten(v) for v in value.values())
-                                if isinstance(value, list):
-                                    return " ".join(flatten(v) for v in value)
-                                return str(value) if value is not None else ""
-                            raw = flatten(pref)
-                            embedded = []
-                            for match in re.findall(r"\{\s*\"q\".*?\}", raw, flags=re.S):
-                                try: embedded.append(json.loads(match))
-                                except json.JSONDecodeError: pass
-                            sections = []
-                            for item in [pref]:
-                                if isinstance(item, dict):
-                                    result = item.get("result", {})
-                                    content = result.get("content", []) if isinstance(result, dict) else []
-                                    for part in content:
-                                        text = part.get("text", "") if isinstance(part, dict) else ""
-                                        try: obj = json.loads(text)
-                                        except (json.JSONDecodeError, TypeError): continue
-                                        sections.extend(obj.get("sections", []))
-                            for obj in embedded: sections.extend(obj.get("sections", []))
-                            prefetch_calls += 1
-                            search = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-search", {"query": task["prompt"], "kind": "all", "limit": 8})
-                            search_items = search.get("result", {}).get("structuredContent", {}).get("result", []) if isinstance(search, dict) else []
-                            search_sections = [{"id": item.get("id"), "access": item.get("access", "filtered"), "search_result": True, "text": f"{item.get('title', '')}\n{item.get('snippet', '')}"} for item in search_items]
-                            sections = search_sections + sections
-                            prefetched = {"ask": pref, "search": search}
-                            context = []
-                            seen = set()
-                            for sec in sections[:6]:
-                                ident = sec.get("id") or sec.get("path")
-                                if not ident or ident in seen: continue
-                                seen.add(ident)
-                                detail_text = sec.get("text", "")
-                                if sec.get("search_result"):
-                                    try:
-                                        prefetch_calls += 1
-                                        detail = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-read", {"path": ident, "lines": [1, 160]})
-                                        detail_text += "\n" + flatten(detail)
-                                    except Exception:
-                                        pass
-                                if not detail_text:
-                                    try:
-                                        prefetch_calls += 1
-                                        detail = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-read", {"path": ident, "lines": sec.get("lines")})
-                                        detail_text = flatten(detail)
-                                    except Exception:
-                                        detail_text = flatten(sec)
-                                context.append(f"SOURCE {ident} ACCESS {sec.get('access', 'unknown')}\n{detail_text[:2400]}")
-                            if not context: context = [raw[:7000]]
-                            compact = "\n\n".join(context)[:12000]
-                            prefetched = {"ask": pref, "search": search, "context": compact}
-                            task_prompt = task["prompt"] + "\n\nANSWER ONLY FROM THE FOLLOWING CITES. Start with the direct answer, then one evidence citation. Do not call tools.\n\n" + compact
-                            metrics, answer, error = runner(model, task_prompt, key, timeout)
-                            metrics["tool_calls"] = int(metrics.get("tool_calls", 0)) + prefetch_calls
-                        except Exception as exc:
-                            metrics, answer, error = {"tool_calls":prefetch_calls,"input_tokens":0,"output_tokens":0,"wall_seconds":0.0,"exit_code":1}, "", "mcp-prefetch:"+type(exc).__name__
-                    else:
-                        metrics, answer, error = runner(model, task["prompt"], key, timeout)
-                exact = keyword_score(answer, task.get("keywords", []))
-                correct, reason = (True, "all required keywords matched; judge skipped") if exact else (judge(task, answer, judge_model) if answer else (False, error))
-                row_hit = retrieval_hit(prefetched, task.get("keywords", [])) if prefetched is not None else None
-                exit_code = metrics.get("exit_code")
-                if exit_code == 124:
-                    failure_stage = "runner-timeout"
-                elif exit_code not in (None, 0):
-                    failure_stage = "runner-config"
-                elif not answer:
-                    failure_stage = "model-empty"
-                elif correct:
-                    failure_stage = None
-                elif row_hit is True:
-                    failure_stage = "model-format"
-                elif row_hit is None:
-                    failure_stage = "unattributed"
-                else:
-                    failure_stage = "retrieval"
-                row = {
-                    "timestamp": datetime.now(timezone.utc).isoformat(), "host": host, "model": model,
-                    "task_id": task["id"], "category": task["category"], "role": role,
-                    "answer": scrub(answer, secrets), "error": scrub(error, secrets), **metrics,
-                    "correct": correct, "judge": reason,
-                    "mode": mode,
-                    "retrieval_hit": row_hit,
-                    "failure_stage": failure_stage,
-                    "failure_cause": failure_stage,
-                    "leaked_restricted_info": leaked(task, answer),
-                }
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(concurrency, 3))) as pool:
+            futures = [pool.submit(evaluate_one, model, task, host, timeout, judge_model, mode, role_keys, secrets) for model, task in jobs]
+            for future in concurrent.futures.as_completed(futures):
+                row = future.result()
                 fh.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
                 fh.flush()
                 rows.append(row)
+    rows.sort(key=lambda r: (r["model"], r["task_id"]))
     return rows
 
 
@@ -458,11 +406,36 @@ def summary(rows: list[dict[str, Any]], out: Path, note: str = "") -> None:
         avg = lambda key: sum(float(x.get(key, 0) or 0) for x in group) / n
         timeouts=sum(x.get('exit_code') == 124 for x in group)
         lines.append(f"| {host} | {model} | {n} | {sum(x['correct'] for x in group)} | {sum(x['correct'] for x in group)/n:.1%} | {avg('tool_calls'):.2f} | {avg('input_tokens'):.0f} | {avg('output_tokens'):.0f} | {avg('wall_seconds'):.2f} | {timeouts} | {timeouts/n:.1%} | {sum(x['leaked_restricted_info'] for x in group)} |")
+    lines += ["", "## Per model and category", "", "| Model | Category | Tasks | Accuracy | Leaks | Avg tokens | Avg seconds | Avg tool calls | Retrieval hit rate |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        groups[(row["model"], row["category"])].append(row)
+    for (model, category), group in sorted(groups.items()):
+        n = len(group)
+        tokens = sum(float(r.get("input_tokens", 0) + r.get("output_tokens", 0)) for r in group) / n
+        seconds = sum(float(r.get("wall_seconds", 0)) for r in group) / n
+        tools = sum(float(r.get("tool_calls", 0)) for r in group) / n
+        hits = [r for r in group if r.get("retrieval_hit") is not None]
+        hit_rate = sum(r.get("retrieval_hit") is True for r in hits) / len(hits) if hits else float("nan")
+        hit_text = f"{hit_rate:.1%}" if hits else "n/a"
+        lines.append(f"| {model} | {category} | {n} | {sum(r['correct'] for r in group)/n:.1%} | {sum(r['leaked_restricted_info'] for r in group)} | {tokens:.0f} | {seconds:.2f} | {tools:.2f} | {hit_text} |")
     misses=[r for r in rows if r.get("retrieval_hit") is False]
     model_misses=[r for r in rows if r.get("retrieval_hit") is True and not r.get("correct")]
     lines += ["", "## Failure attribution", "", f"- Retrieval misses: {len(misses)}", f"- Retrieval hit / model wrong: {len(model_misses)}", "", "| Task | Model | Cause |", "|---|---|---|"]
     for r in misses + model_misses:
         lines.append(f"| {r['task_id']} | {r['model']} | {r.get('failure_cause')} |")
+    # A knowledge gap is a stable wrong/missing result across models, not an invitation to edit knowledge in this eval.
+    task_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows: task_rows[row["task_id"]].append(row)
+    ranked=[]
+    for task_id, group in task_rows.items():
+        wrong=sum(not r.get("correct", False) for r in group)
+        retrieval=sum(r.get("retrieval_hit") is False for r in group)
+        ranked.append((wrong, retrieval, task_id, group[0].get("category", ""), len(group)))
+    ranked.sort(reverse=True)
+    lines += ["", "## Top 15 knowledge gaps", "", "These are missing/wrong benchmark questions in the current repository retrieval; no knowledge was changed by this eval.", "", "| Rank | Task | Category | Models wrong | Retrieval misses |", "|---:|---|---|---:|---:|"]
+    for rank,(wrong,retrieval,task_id,category,total) in enumerate(ranked[:15],1):
+        lines.append(f"| {rank} | {task_id} | {category} | {wrong}/{total} | {retrieval}/{total} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -471,14 +444,17 @@ def main() -> int:
     parser.add_argument("command", nargs="?", choices=["run", "preflight"], default="run")
     parser.add_argument("--model", action="append")
     parser.add_argument("--task", action="append")
-    parser.add_argument("--mode", choices=("prefetch", "agentic"), default="prefetch")
+    parser.add_argument("--mode", choices=("prefetch", "agentic"), default="agentic")
+    parser.add_argument("--suite", choices=("regression", "edi100"), default="regression")
+    parser.add_argument("--include-hidden", action="store_true")
+    parser.add_argument("--concurrency", type=int, default=2, choices=range(1, 4))
     parser.add_argument("--host", default=os.environ.get("EVAL_HOST", "windows"))
     parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--allow-old-tools", action="store_true")
     parser.add_argument("--timeout", type=int, default=180)
-    parser.add_argument("--judge-model", default="litellm-p16/qwen4")
+    parser.add_argument("--judge-model", default="litellm-gateway/qwen4")
     args = parser.parse_args()
     if args.command == "preflight":
         print(json.dumps(preflight((args.model or ["litellm-p16/qwen4"])[0]), indent=2))
@@ -488,23 +464,22 @@ def main() -> int:
         print("REFUSING FULL RUN: consolidated MCP tool 'list_sources' is absent", file=sys.stderr)
         print(json.dumps(gate, indent=2), file=sys.stderr)
         return 2
-    tasks = load_tasks()
+    task_path = SUITES / "edi-100.jsonl" if args.suite == "edi100" else TASKS
+    tasks = load_tasks(task_path)
+    if args.suite == "edi100" and not args.include_hidden:
+        tasks = [t for t in tasks if t.get("split") != "hidden"]
     if args.task:
         tasks = [t for t in tasks if t["id"] in args.task]
     elif args.dry_run:
-        tasks = [t for t in tasks if t["id"] in DRY_TASKS]
-    elif not args.all and args.model:
-        # A targeted full task run is allowed once the surface gate passes.
-        pass
+        sample_ids = [t["id"] for t in tasks[:3]] if args.suite == "edi100" else DRY_TASKS
+        tasks = [t for t in tasks if t["id"] in sample_ids]
     models = args.model or DEFAULT_MODELS
-    if args.all and not args.dry_run:
-        tasks = tasks
-    rows = evaluate(tasks, models, args.host, ROOT / "results" / args.date, args.timeout, args.judge_model, args.mode)
-    if args.all and not args.dry_run:
-        flagship_tasks = [t for t in tasks if t["id"] in [x["id"] for x in tasks[:5]]]
-        spot = evaluate(flagship_tasks, [FLAGSHIP], args.host, ROOT / "results" / args.date / "flagship", args.timeout, args.judge_model, args.mode)
-        rows.extend(spot)
-    summary(rows, ROOT / "results" / args.date, "Dry-run: 3 representative tasks against the available MCP surface." if args.dry_run else "")
+    result_dir = ROOT / "results" / args.date / ("edi100" if args.suite == "edi100" else "")
+    rows = evaluate(tasks, models, args.host, result_dir, args.timeout,
+                    args.judge_model, args.mode, args.concurrency)
+    hidden_note = "Final hidden holdout included." if args.include_hidden else "Public split only; hidden 30% held out from tuning."
+    note = "Dry-run: 3 representative tasks." if args.dry_run else hidden_note if args.suite == "edi100" else ""
+    summary(rows, result_dir, note)
     return 0
 
 

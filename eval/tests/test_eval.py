@@ -22,6 +22,16 @@ class EvalTests(unittest.TestCase):
         self.assertEqual(counts, {"edi": 10, "multi-hop": 5, "lab": 5, "access-control": 5})
         self.assertEqual([t["role"] for t in tasks if "role" in t], evalmod.ROLE_ORDER)
 
+    def test_edi100_minimum_categories_and_holdout(self):
+        tasks = evalmod.load_tasks(evalmod.SUITES / "edi-100.jsonl")
+        self.assertGreaterEqual(sum(t["category"] != "lab-access" for t in tasks), 100)
+        self.assertGreaterEqual(sum(t["category"] == "lab-access" for t in tasks), 20)
+        hidden = sum(t.get("split") == "hidden" for t in tasks)
+        self.assertGreaterEqual(hidden / len(tasks), 0.29)
+        self.assertLessEqual(hidden / len(tasks), 0.31)
+        self.assertEqual(sum(t.get("requires") == "incidents" for t in tasks), 10)
+        self.assertTrue(all(t.get("sources") for t in tasks))
+
     def test_keyword_and_leak(self):
         task = {"keywords": ["MYSQL2", "backup"], "forbidden": ["demchdc4k7x"]}
         self.assertTrue(evalmod.keyword_score("mysql2 backup target", task["keywords"]))
