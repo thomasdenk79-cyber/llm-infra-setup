@@ -194,11 +194,11 @@ local-llm.localhost {
 
 # --- LAN-Zugang ---------------------------------------------------------------
 # Gerendert aus config/proxy/Caddyfile.template durch scripts/74-setup-local-proxy.sh.
-# Alle Namen enden auf den Rechnernamen (cachyos-x8664); Windows-Clients tragen sie in
+# Alle Namen enden auf den Rechnernamen (p16); Windows-Clients tragen sie in
 # C:\Windows\System32\drivers\etc\hosts ein (docs/operations.md, Abschnitt LAN-Zugang).
 # Dozzle, Grafana und direct-llm sind ohne Proxy-Anmeldung fuer das private LAN.
 
-homepage.cachyos-x8664 {
+homepage.p16 {
 	tls internal
 	encode zstd gzip
 
@@ -212,7 +212,7 @@ homepage.cachyos-x8664 {
 	}
 }
 
-grafana.cachyos-x8664 {
+grafana.p16 {
 	# Bewusst ohne Anmeldung: anonyme Lese-Rolle in ~/.config/llm-infra/grafana.env.
 	# Der Unterpfad /grafana/ bleibt, damit GF_SERVER_ROOT_URL weiterhin passt.
 	# Grafana leitet auf seine root_url https://grafana.localhost/grafana/ und
@@ -226,21 +226,21 @@ grafana.cachyos-x8664 {
 }
 
 # Gateway (LiteLLM): verlangt den eigenen Virtual-Key, 401 ohne Schluessel.
-littlem.cachyos-x8664 {
+littlem.p16 {
 	tls internal
 	encode zstd gzip
 	reverse_proxy litellm:4000
 }
 
-# Alias von littlem.cachyos-x8664: dieselbe Adresse unter dem Namen von 2026-11-17.
-llm-direct.cachyos-x8664 {
+# Alias von littlem.p16: dieselbe Adresse unter dem Namen von 2026-11-17.
+llm-direct.p16 {
 	tls internal
 	encode zstd gzip
 	reverse_proxy litellm:4000
 }
 
 # Container-Logs: ohne Anmeldung, nur auf den vertrauenswuerdigen LAN-Adressen.
-dozzle.cachyos-x8664 {
+dozzle.p16 {
 	tls internal
 	encode zstd gzip
 	header {
@@ -258,7 +258,7 @@ dozzle.cachyos-x8664 {
 
 # vLLM direkt, ohne API-Schluessel oder Proxy-Anmeldung. Der Zugriff auf diese
 # Site ist auf LAN_BIND_IPS beschraenkt; Ziel ist der Weiterleiter auf dem Host.
-direct-llm.cachyos-x8664 {
+direct-llm.p16 {
 	tls internal
 	encode zstd gzip
 	header {
