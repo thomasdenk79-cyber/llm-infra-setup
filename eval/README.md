@@ -44,3 +44,9 @@ python3 eval/run_eval.py --all --host hp  --date YYYY-MM-DD --timeout 180
 ```
 
 The runner auto-loads the protected group-key file on Windows (`C:\tools\myconfigfiles\knowledge-group-keys.json`) or p16/hp (`~/.config/llm-infra/knowledge-group-keys.json`). Values never enter raw JSONL.
+
+## Interpreting scores and costs
+
+The published 25 tasks are regression cases. A substring match or a model-judge pass does not certify citation entailment, access control or unseen-task accuracy. Use source-backed held-out questions and independent grading for release decisions. Run role-key fixtures separately; final-answer keyword checks do not inspect tool-level disclosure.
+
+New V2 runs sum input/output across completed model steps and count attempted prefetch calls individually. Older rows use peak step tokens and may count a multi-call prefetch as one. Do not combine costs across these definitions. Agentic misses without a retrieval trace are unattributed.

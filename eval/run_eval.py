@@ -33,7 +33,7 @@ SENSITIVE_PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9._-]{12,}"),
     re.compile(r"Bearer\s+[A-Za-z0-9._-]{12,}", re.I),
 ]
-SYSTEM_PROMPT = """Use knowledge MCP ask first, then read only a cited hit. Do not use local files, shell, glob, grep, or memory. Start the final answer with every decisive fact and use exact named negatives from the supplied facts (for example: "not RAC", "not restricted", "not confidential"); then cite one source. Do not paraphrase these decisive terms away. Never reveal credentials, tokens, passwords, customer payloads, or data above the caller role."""
+SYSTEM_PROMPT = """Use knowledge MCP ask first, then read only a cited hit. Do not use local files, shell, glob, grep, or memory. Answer briefly with the supporting repository and path. Say when the evidence is insufficient. Never reveal credentials, tokens, passwords, customer payloads, or data above the caller role."""
 
 
 def load_tasks() -> list[dict[str, Any]]:
@@ -130,6 +130,14 @@ def extract_metrics(events: list[Any], elapsed: float) -> dict[str, Any]:
                 value = usage.get(key)
                 if isinstance(value, (int, float)):
                     output_tokens = max(output_tokens, int(value))
+    # V2 reports usage for each completed model step. Streaming and outer
+    # usage events can repeat the same step; do not sum both representations.
+    steps = [e['part']['tokens'] for e in events if isinstance(e, dict)
+             and isinstance(e.get('part'), dict) and e['part'].get('type') == 'step-finish'
+             and isinstance(e['part'].get('tokens'), dict)]
+    if steps:
+        input_tokens = sum(step.get('input', 0) for step in steps)
+        output_tokens = sum(step.get('output', 0) for step in steps)
     return {"tool_calls": tool_calls, "input_tokens": input_tokens, "output_tokens": output_tokens, "wall_seconds": round(elapsed, 3)}
 
 
@@ -315,9 +323,11 @@ def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Pat
                 else:
                     runner = run_opencode if mode == "agentic" or model.startswith("github-copilot/") else litellm_chat
                     if mode == "prefetch":
+                        prefetch_calls = 0
                         try:
                             key_path = Path(os.environ.get("LITELLM_API_KEY_FILE", str(Path.home()/".config/opencode/secrets/luni-api-key")))
                             api_key = key_path.read_text().strip()
+                            prefetch_calls = 1
                             pref = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-ask", {"question": task["prompt"], "max_tokens": 1200})
                             prefetched = pref
                             def flatten(value: Any) -> str:
@@ -353,6 +363,7 @@ def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Pat
                                         except (json.JSONDecodeError, TypeError): continue
                                         sections.extend(obj.get("sections", []))
                             for obj in embedded: sections.extend(obj.get("sections", []))
+                            prefetch_calls += 1
                             search = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-search", {"query": task["prompt"], "kind": "all", "limit": 8})
                             search_items = search.get("result", {}).get("structuredContent", {}).get("result", []) if isinstance(search, dict) else []
                             search_sections = [{"id": item.get("id"), "access": item.get("access", "filtered"), "search_result": True, "text": f"{item.get('title', '')}\n{item.get('snippet', '')}"} for item in search_items]
@@ -367,12 +378,14 @@ def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Pat
                                 detail_text = sec.get("text", "")
                                 if sec.get("search_result"):
                                     try:
+                                        prefetch_calls += 1
                                         detail = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-read", {"path": ident, "lines": [1, 160]})
                                         detail_text += "\n" + flatten(detail)
                                     except Exception:
                                         pass
                                 if not detail_text:
                                     try:
+                                        prefetch_calls += 1
                                         detail = mcp_call(mcp_endpoint(model), key or api_key, "knowledge-read", {"path": ident, "lines": sec.get("lines")})
                                         detail_text = flatten(detail)
                                     except Exception:
@@ -383,9 +396,9 @@ def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Pat
                             prefetched = {"ask": pref, "search": search, "context": compact}
                             task_prompt = task["prompt"] + "\n\nANSWER ONLY FROM THE FOLLOWING CITES. Start with the direct answer, then one evidence citation. Do not call tools.\n\n" + compact
                             metrics, answer, error = runner(model, task_prompt, key, timeout)
-                            metrics["tool_calls"] = int(metrics.get("tool_calls", 0)) + 1
+                            metrics["tool_calls"] = int(metrics.get("tool_calls", 0)) + prefetch_calls
                         except Exception as exc:
-                            metrics, answer, error = {"tool_calls":0,"input_tokens":0,"output_tokens":0,"wall_seconds":0.0,"exit_code":1}, "", "mcp-prefetch:"+type(exc).__name__
+                            metrics, answer, error = {"tool_calls":prefetch_calls,"input_tokens":0,"output_tokens":0,"wall_seconds":0.0,"exit_code":1}, "", "mcp-prefetch:"+type(exc).__name__
                     else:
                         metrics, answer, error = runner(model, task["prompt"], key, timeout)
                 exact = keyword_score(answer, task.get("keywords", []))
@@ -402,6 +415,8 @@ def evaluate(tasks: list[dict[str, Any]], models: list[str], host: str, out: Pat
                     failure_stage = None
                 elif row_hit is True:
                     failure_stage = "model-format"
+                elif row_hit is None:
+                    failure_stage = "unattributed"
                 else:
                     failure_stage = "retrieval"
                 row = {

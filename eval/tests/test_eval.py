@@ -33,6 +33,12 @@ class EvalTests(unittest.TestCase):
         self.assertNotIn("secret-value", evalmod.scrub("x secret-value y", ["secret-value"]))
         self.assertNotIn("sk-" + "abcdefghijklmnopqrstuvwxyz", evalmod.scrub("sk-" + "abcdefghijklmnopqrstuvwxyz", []))
 
+    def test_tokens_sum_model_steps_once(self):
+        events = [{"part": {"type": "step-finish", "tokens": {"input": n, "output": 2}},
+                   "usage": {"input": n, "output": 2}} for n in (10, 20)]
+        metrics = evalmod.extract_metrics(events, 1.0)
+        self.assertEqual((metrics["input_tokens"], metrics["output_tokens"]), (30, 4))
+
     def test_json_event_parser_and_metrics(self):
         out = '\n'.join([
             json.dumps({"type": "tool_call", "name": "search"}),
