@@ -87,7 +87,10 @@ Volume=%h/.local/share/llm-infra/redis:/data:Z,U
 # nur in redis.env (0600, nie in Git) und nicht im Quadlet (in Git). AOF fuer
 # Persistenz ueber Neustarts (R15); noeviction, damit Pins nicht still verworfen
 # werden.
-Command=/bin/sh -c 'exec redis-server --requirepass "\$REDIS_PASSWORD" --appendonly yes --appendfsync everysec --save 900 1 --maxmemory-policy noeviction --port 6379 --dir /data'
+# WICHTIG: Der Quadlet-Key fuer den Container-Befehl heisst Exec= (nicht Command=;
+# Command= wird vom podman-Quadlet-Generator 4.9.x als "unsupported key" abgelehnt
+# und die .service wird dann Gar nicht erst erzeugt).
+Exec=/bin/sh -c 'exec redis-server --requirepass "\$REDIS_PASSWORD" --appendonly yes --appendfsync everysec --save 900 1 --maxmemory-policy noeviction --port 6379 --dir /data'
 
 [Service]
 Restart=always
