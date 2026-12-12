@@ -85,7 +85,9 @@ done
 if [[ ! -f "${DB_EXPORTERS_ENV}" ]]; then
   install -d -m 0700 "${SECRETS_DIR}"
   pg_pw="$(openssl rand -hex 16)"
-  ora_pw="$(openssl rand -hex 16)"
+  # Oracle-quoted-Identifikatoren (Passwoerter in "..." ) sind hier auf 30
+  # Zeichen begrenzt (ORA-00972 bei 32, gemessen auf 21c EE) -> hex 12 = 24.
+  ora_pw="$(openssl rand -hex 12)"
 
   log "PostgreSQL: Monitoring-Rolle pgexporter (pg_monitor) in ${PG_CONTAINER}"
   ora_podman exec -i "${PG_CONTAINER}" sh -c 'PGPASSWORD=$(cat "$POSTGRES_PASSWORD_FILE") psql -U postgres -v ON_ERROR_STOP=1 -q' <<SQL
@@ -102,7 +104,7 @@ SQL
   log "Oracle: Monitoring-Nutzer ora_exporter in PDB ${ORA_PDB} (${ORA_CONTAINER})"
   # Das SQL muss zu sqlplus und nicht zu bash: hieredoc als stdin an sqlplus.
   ora_podman exec -i "${ORA_CONTAINER}" bash -lc 'sqlplus -s / as sysdba' <<SQL
-whenever sqlerror continue
+whenever sqlerror exit sql.sqlcode
 alter session set container=${ORA_PDB};
 declare n number;
 begin
@@ -300,8 +302,13 @@ EOF
 
 # 7) Erzeugen, starten, Pruefen.
 run systemctl --user daemon-reload
+# Quadlets sind systemd-generierte Units (list-unit-files zeigt STATE=generated):
+# `enable` ist darauf nicht moeglich ("transient or generated") und auch nicht
+# noetig - der Generator verdrahtet den Autostart aus der [Install]-Sektion
+# (default.target.wants unter /run/user/<uid>/systemd/generator). Hier genuegt
+# `start`; nach einem Reboot zieht default.target die Wants-Symlinks.
 for u in "${HP_UNITS[@]}"; do
-  run systemctl --user enable --now "${u}.service"
+  run systemctl --user start "${u}.service"
 done
 
 sleep 8
