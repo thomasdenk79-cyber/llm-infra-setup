@@ -243,6 +243,40 @@ model_list:
       max_retries: 0
       timeout: 600
 
+  # Kurz-Aliase fuer OpenCode-Clients (Windows/HP): qwen38-flash ohne,
+  # qwen38-flash-think mit Reasoning (chat_template_kwargs.enable_thinking).
+  # max_parallel_requests gilt pro Deployment: 6 (flash) + 2 (think) = 8 =
+  # effektives SGLang max_running_requests (get_server_info).
+  - model_name: qwen38-flash
+    model_info:
+      max_input_tokens: 262144
+      max_output_tokens: 32768
+    litellm_params:
+      model: openai/qwen3.8-flash-next
+      api_base: os.environ/FLASH_NEXT_API_BASE
+      api_key: os.environ/FLASH_NEXT_API_KEY
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+      max_parallel_requests: 6
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
+  - model_name: qwen38-flash-think
+    model_info:
+      max_input_tokens: 262144
+      max_output_tokens: 32768
+    litellm_params:
+      model: openai/qwen3.8-flash-next
+      api_base: os.environ/FLASH_NEXT_API_BASE
+      api_key: os.environ/FLASH_NEXT_API_KEY
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: true
+      max_parallel_requests: 2
+      num_retries: 0
+      max_retries: 0
+      timeout: 600
   - model_name: direct-short-none
     model_info:
       max_input_tokens: 131808
