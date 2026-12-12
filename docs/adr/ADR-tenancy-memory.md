@@ -1,6 +1,6 @@
 # ADR draft: EDI multi-tenant knowledge access and memory write flow
 
-Status: proposed (architect Opus 5.5, 2026-12-11). Implements REQ-18, REQ-19. Target repo: `llm-infra-setup` (docs/adr).
+Status: design reconciled with owner scope items 6–7 on 2026-12-12. Covers REQ-18 and REQ-19. Rollout and role-key acceptance are separate from this decision.
 
 ## Context
 - One knowledge MCP behind LiteLLM serves agents and browser users (opencode serve).
@@ -28,19 +28,19 @@ Lint rule: missing `access` fails; regex/gitleaks hit in a non-`secret` concept 
 | `edi-kunde` | public | proposal only (feedback) | search only |
 | `edi-1st-level` | internal | proposal | search |
 | `edi-2nd-level` | restricted | proposal | search, code read, test-system tools, prod read-only |
-| `edi-3rd-dev` | confidential (dev tags) | direct to `memory`, proposal for `verified` | + code write |
-| `edi-3rd-ops` | confidential | direct incl. `verified` | all (rw) |
+| `edi-3rd-dev` | restricted, plus confidential explicitly tagged `dev` | proposal | second-level rights + code write, no production write |
+| `edi-3rd-ops` | confidential | proposal via MCP; human review for protected changes | operational rw |
 
 ## Decision 3: enforcement chain (single point = LiteLLM)
 1. Browser: Entra ID login (later; OpenShift OAuth proxy / oauth2-proxy) -> group claim -> server-side role API key (one virtual key per role, stored as OpenShift secret) -> LiteLLM.
 2. Agents/power users: personal LiteLLM virtual key, assigned to a team = role.
 3. LiteLLM passes `team`/`role` to the MCP via server-set header (`x-luni-role`, `x-luni-user`); clients cannot set it (LiteLLM strips client-provided values).
-4. MCP filters at SQL level: `access_rank <= role_max` and tenant set; never trusts tool arguments for scope. No role header -> `public` only.
+4. Require the caller's tenant AND either the baseline rank or the developer exception (`edi-3rd-dev`, `access: confidential`, exact `dev` tag in parsed frontmatter). Untagged confidential stays ops-only. Secret is excluded before indexing. Apply equivalent checks to cited reads as to search. Tool arguments can only narrow scope. No role header -> `public` only.
 5. Audit: every MCP call logs user, role, query hash, returned concept ids.
 
 ## Decision 4: memory writes = Git-backed proposal flow (store_memory stays)
-- `store_memory` always writes a Markdown note to Git (`bundles/proposals/<role>/<date>-<slug>.md`, `status: proposed`) and to the DB as `trust: unreviewed`, visible only to the author's role and above.
-- 3rd-level roles may write directly to `memory` (still `draft`); promotion to `verified` requires a reviewer (human or designated review agent + human ack) via merge request.
+- `remember` and `store_memory` write new, unreviewed proposals to the **tenant's** Git origin. A missing enterprise writer must fail closed instead of falling back to the lab origin. Multi-tenant callers must select their tenant. Deterministic paths make retries safe. The DB is a projection; proposals are excluded from default results.
+- Protected rules and `verified` require independent review and human approval via Git. Code rw does not confer permission to approve a knowledge proposal or update production.
 - Notes from lower tiers can never modify existing concepts; they can only propose. Rules (`verified`, AGENTS, skills) are write-protected for all MCP calls; changes only via Git MR.
 - Commit+push per write (small commits on `main` for memory/proposals; MR for `verified`) - matches GitLab-flow practice for docs-as-code: trunk for drafts, review gate for canonical knowledge.
 
