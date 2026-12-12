@@ -127,9 +127,12 @@ Ergebnisse und Belege pro Fall: [`qwen4-auto-report.md`](qwen4-auto-report.md).
 
 ## Grenzen
 
-- **R19 (Prefix-/KV-Cache-Hits)** ist im Staging **nicht messbar**: die
-  Mock-Backends bieten keine Cache-Metriken. Echtes Prefix-/KV-Verhalten gehört
-  ins jeweilige Inference-Backend (Basalt), nicht in LiteLLM. Siehe Report.
-- **O01–O06 (OpenCode v2 E2E)** und der **produktive Cutover** erfordern ein
-  freigegebenes E2E-Fenster; bis dahin ist die Route nur im isolierten Test-
-  Stack verifiziert. Status im Report.
+- **R19 (Prefix-/KV-Cache-Hits)** ist **`n/v`**: weder die Mock-Backends (Staging) noch
+  die produktiven Basalt-Backends liefern Cache-Hit-Metriken, die eine Routen-Auswirkung
+  belegen könnten. Echtes Prefix-/KV-Verhalten gehört ins Inference-Backend (Basalt),
+  nicht in LiteLLM. Es wird keine Cache-Verbesserung behauptet. Siehe Report.
+- **O01–O06 (OpenCode v2 E2E)** wurden nach dem **produktiven Cutover (2026-12-12)**
+  als E2E gegen den Azure-Endpunkt gefahren und bestanden (O03 gatewayseitig über die
+  Session-Persistenz abgedeckt). Der produktive Cutover ist durchgeführt; Einzelheiten
+  und Belege im Report. Offen bleibt nur ein Live-Failover durch echtes GPU-Killing
+  (O05 bildete es über den `admin_offline`-Hebel ab).

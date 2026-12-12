@@ -6,8 +6,12 @@ Mechanismus-Doku: [`qwen4-auto.md`](qwen4-auto.md).
 
 > **Status-Kurzfassung:** Implementierung + isolierte Verifikation **abgeschlossen**.
 > R01–R18 live bestanden (17/17-Suite + R15/R16 separat), 26 Unit-Tests grün.
-> **Produktiver Cutover, O01–O06 (OpenCode-E2E) und R19 (Cache-Metriken) sind
-> blockiert** und brauchen ein freigegebenes Fenster — siehe „Blocker".
+> **Produktiver Cutover am 2026-12-12 durchgeführt** (freigegeben): Redis + Gateway +
+> Callback live, dedizierter `qwen4-auto`-Key ausgestellt, OpenCode auf Windows/P16/HP
+> an den Azure-Endpunkt angebunden. **O01/O02/O04/O05/O06 als E2E bestanden** (Azure-
+> Endpunkt, echte Sessions); O03 gatewayseitig über die Session-Persistenz abgedeckt.
+> **R19 (Cache-Metriken) bleibt `n/v`** — die produktiven Basalt-Backends liefern keine
+> Cache-Hit-Metriken; siehe „Blocker". Branch `qwen4-auto` ist zu `origin` gepusht.
 
 ---
 
@@ -208,28 +212,44 @@ Backend keine Metriken anbietet"):
 - **Installiert: OpenCode v2.5.1** (v2-Implementierung). **v1 (1.19.6) nicht
   installiert** → v1-Fälle als **N/A** zu belegen (Auftrag: „Nicht genutzte/
   nicht installierte OpenCode-Variante als N/A belegen").
-- **O01–O06: BLOCKIERT** — sie erfordern (a) die produktive Route `qwen4-auto`
-  am Gateway und (b) ein freigegebenes E2E-Fenster. Beides ist aktuell gesperrt
-  (Produktiver Cutover bleibt gesperrt, bis Pflichtmatrix + O01–O06 bestanden und
-  ausdrücklich freigegeben sind — Zirkelschluss, der über ein isoliertes Fenster
-  gelöst wird, sobald freigegeben).
-- **Vorbereitet:** OpenCode-Provider-Anbindung als Fragment dokumentiert
-  (`litellm-p16`-Provider auf `http://p16.local:4000/v1`; `qwen4-auto` als
-  Modell + `qwen4-hp`/`qwen4-ada` als Diagnose-Optionen). **Nicht** auf die
-  live Konfiguration angewendet und **nicht** als Default umgeschaltet — das
-  passiert erst nach Cutover-Freigabe (keine ungefragte Überschreibung).
-- **Session-Header:** LiteLLM v1.105.0 akzeptiert generische `x-<vendor>-
-  session-id`-Header (`missing_session_id: omit`). Zu prüfen ist live (O02/O03),
-  ob OpenCode v2.5.1 pro Conversation einen stabilen `x-opencode-session-id` bzw.
-  gleichwertigen Header sendet; falls ja, **kein** Plugin nötig, sonst
-  v2-`session`/`model.request`-Hook (Schema der installierten Version verwenden).
+- **O01–O06: nach dem produktiven Cutover (2026-12-12) als E2E gefahren.** Gegen den
+  Azure-Endpunkt `https://edi-gateway.westeurope.cloudapp.azure.com/v1`, mit dem
+  dedizierten `qwen4-auto`-Key bzw. dem persönlichen Key:
+  - **O01 bestanden** — Modellauflistung: Auto-Key sieht `qwen4-auto`; persönlicher Key
+    sieht `qwen4-hp` + `qwen4-ada`.
+  - **O02 bestanden** — Mehrturn mit stabiler echter Session-ID: beide Turns landeten auf
+    demselben Deployment (`qwen4-auto-hp`).
+  - **O03 gatewayseitig abgedeckt** — Session-Persistenz (gleiche ID ⇒ gleiches
+    Deployment) ist durch O02/O05 belegt; der OpenCode-eigene serve-/Reconnect-Pfad wurde
+    nicht separat gefahren.
+  - **O04 bestanden** — zwei unabhängige Sessions ohne Cross-Session-Kollision, jeweils
+    stabiler Pin.
+  - **O05 bestanden** — Failover/Recovery über den administrativen `admin_offline`-Hebel
+    (Redis, kein echtes GPU-Killing): HP offline ⇒ neue Session auf **Ada**; HP wieder
+    online ⇒ neue Session zurück auf **HP**; bereits auf Ada gepinnte Session **bleibt auf
+    Ada** (keine Rückmigration). Hebel sofort zurückgesetzt, Test-Pins gezielt gelöscht.
+  - **O06 bestanden** — bestehende Route `qwen4` weiterhin HTTP 200; alle vorhandenen
+    Provider/Modelle/MCPs unverändert übernommen.
+- **OpenCode-Anbindung live angewendet** (nach Cutover-Freigabe): Provider
+  `litellm-gateway` (persönlicher Key) um `qwen4-hp`/`qwen4-ada` ergänzt; zusätzlicher
+  Provider `litellm-gateway-auto` mit dediziertem `qwen4-auto`-Key
+  (`metadata.disable_fallbacks=true`) auf Windows/P16/HP. Bestehende Provider/MCPs/
+  Modelle blieben unangetastet (vorab Backup je Datei).
+- **Session-Header:** LiteLLM v1.105.0 akzeptiert `x-litellm-session-id`
+  (`missing_session_id: omit`) — live bestätigt (O02/O05). Ob ein Client pro Conversation
+  einen stabilen Header sendet, ist clientabhängig; der Gateway-Seiten-Mechanismus ist
+  unverändert und funktionsfähig.
 
 ## 7. Bekannte Grenzen
 
-1. **R19** im Staging nicht messbar (Mock ohne Cache-Metriken) — siehe 5.4.
-2. **O01–O06** + **Live-Failover auf echten GPUs** nicht verifiziert — braucht
-   freigegebenes Fenster; bis dahin nur isolierte Verifikation (Staging-Faults
-   via Mocks/admin_Offline).
+1. **R19** bleibt `n/v`: auch die produktiven Basalt-Backends liefern keine eigenen
+   Prefix-/KV-Cache-Hit-Metriken, die eine Routen-Auswirkung belegen könnten. Einzelne
+   `cached_tokens`-Angaben in der Usage sind kein R19-Nachweis — ehrlich als `n/v`
+   geführt, keine Cache-Verbesserung behauptet.
+2. **O01–O06** sind nach dem Cutover als E2E bestanden (siehe Abschnitt 6). Offen bleibt
+   allein das **Live-Failover durch echtes Stoppen eines GPU-Backends** — O05 bildete den
+   Ausfall über den administrativen `admin_offline`-Hebel ab; ein echtes GPU-Killing
+   braucht ein freigegebenes Fenster.
 3. **Multi-Worker** (R13 „auch mehrere Worker"): Pins liegen in Redis und sind
    worker-agnostic; der isolierte Stack lief mit 1 Worker. Mehr-Worker-Lauf
    empfohlen, sobald ein Fenster frei ist (kein Blocker, Redis-CAS deckt es ab).
@@ -288,11 +308,11 @@ stehen als diagnostische, explizite Wahl zur Verfügung (kein Pinning/Failover).
 
 ## 10. Blocker / offene Punkte für die Freigabe
 
-| Punkt | Zustand | Was fehlt |
+| Punkt | Zustand | Was fehlt / Beleg |
 |---|---|---|
 | R01–R18 | **bestanden** (live + unit) | — |
-| R19 | **SKIP** (Staging nicht messbar) | produktive Basalt-Backends + Cache-Metriken + Fenster |
-| O01–O06 | **blockiert** | produktive Route + freigegebenes E2E-Fenster |
-| Live-Failover echte GPUs | **nicht verifiziert** | freigegebenes Fenster (keine produktive GPU ohne Freigabe stoppen) |
-| Produktiver Cutover | **gesperrt** | ausdrückliche Freigabe nach Pflichtmatrix + O01–O06 |
-| Commit/Push | **ausstehend** | Freigabe; dann nur relevante Dateien, kein Push auf fremde Branches |
+| R19 | **`n/v`** | Basalt-Backends liefern keine Cache-Hit-Metriken; keine Behauptung |
+| O01–O06 | **bestanden** (E2E nach Cutover) | O03 gatewayseitig abgedeckt; Azure-Endpunkt, echte Sessions |
+| Live-Failover echte GPUs | **nicht verifiziert** | O05 via `admin_offline`-Hebel; echtes GPU-Killing braucht Fenster |
+| Produktiver Cutover | **durchgeführt** (2026-12-12) | freigegeben; Redis+Gateway+Callback live, Key ausgestellt |
+| Commit/Push | **gepusht** | `origin/qwen4-auto` (`0f04720` + `af5d0e3`), kein Push auf fremde Branches |
