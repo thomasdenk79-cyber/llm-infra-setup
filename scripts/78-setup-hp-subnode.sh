@@ -114,6 +114,7 @@ run systemctl --user enable --now podman.socket
 #    ufw allow ist idempotent (Duplikate werden nicht erzeugt). 12346 ist
 #    Alloy' eigener HTTP-Port (Metriken + readiness); der Hub scrapt ihn als
 #    Job hp-alloy (config/monitoring/prometheus.yml).
+need_cmd ufw 'ufw fehlt - die Ports liessen sich sonst nicht auf das LAN beschraenken. CachyOS/Arch: sudo pacman -S ufw, dann erneut ausfuehren.'
 for spec in 7007:dozzle-agent 9100:node-exporter 9835:gpu-exporter 9187:postgres-exporter 9161:oracle-exporter 12346:alloy; do
   port="${spec%%:*}"; name="${spec##*:}"
   run sudo ufw allow from "${LAN_ALLOW}" to any port "${port}" proto tcp comment "HP ${name} (LUNI hub)"
