@@ -102,6 +102,10 @@ layout:
     tab: SYSTEM
     style: row
     columns: 1
+  HP-Subknoten:
+    tab: SYSTEM
+    style: row
+    columns: 3
   Betrieb - Lage:
     tab: BETRIEB
     style: row
