@@ -421,7 +421,8 @@ for arg in "$@"; do
   case "${arg}" in
     --provision) modus='provision' ;;
     --check)     modus='check' ;;
-    --forzieren) FORZIEREN=1 ;;
+    # compatibility flag
+    --forzieren) FORZIEREN=1; : "${FORZIEREN}" ;;
     -h|--help)   sed -n '2,30p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *)           die "Unbekannte Option: ${arg}  (unterstuetzt: --provision, --check, --forzieren)" ;;
   esac

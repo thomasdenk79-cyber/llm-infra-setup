@@ -171,7 +171,8 @@ check_all() {
   fi
   # 2) Liegen die versionierten YAMLs unveraendert im Live-Ordner?
   for yaml in "${root}"/config/homepage/*.yaml; do
-    local ziel="${config_dir}/$(basename -- "${yaml}")"
+    local ziel
+      ziel="${config_dir}/$(basename -- "${yaml}")"
     if [[ ! -f "${ziel}" ]]; then
       printf 'FEHLT: %s fehlt im Live-Ordner %s - 60-install-homepage.sh ausfuehren\n' "$(basename -- "${yaml}")" "${config_dir}"; rc=1
     elif ! cmp -s "${yaml}" "${ziel}"; then

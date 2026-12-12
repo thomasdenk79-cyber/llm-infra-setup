@@ -3,6 +3,7 @@
 #
 #   ./scripts/71-gateway-keys.sh --list                   Keys auflisten
 #   ./scripts/71-gateway-keys.sh --issue NAME             Schluessel anlegen
+#   ./scripts/71-gateway-keys.sh --rotate-owner           ADMIN_THOMAS sicher austauschen
 #   ./scripts/71-gateway-keys.sh --revoke KEYID           Schluessel sperren
 #   ./scripts/71-gateway-keys.sh --check                  Gateway und DB prüfen
 #
@@ -125,6 +126,79 @@ Uebergeben per verschluesseltem Kanal, nicht im Chat-Verlauf.
 MSG
     ;;
 
+  --rotate-owner)
+    require_gateway
+    export LITELLM_URL LITELLM_MASTER_KEY
+    python3 - "$store" "$HOME" <<'PY'
+import json
+import os
+import pathlib
+import re
+import sys
+import urllib.request
+
+store, home = map(pathlib.Path, sys.argv[1:])
+old = None
+rows = []
+for line in store.read_text().splitlines() if store.exists() else []:
+    fields = re.split(r"[\t ]+", line, maxsplit=2)
+    if fields and fields[0] == "ADMIN_THOMAS":
+        old = fields[-1]
+    else:
+        rows.append(line)
+if not old:
+    raise SystemExit("ADMIN_THOMAS fehlt im issued-keys Store")
+base = os.environ["LITELLM_URL"]
+master = os.environ["LITELLM_MASTER_KEY"]
+
+def call(path, body=None, key=None):
+    headers = {"Authorization": "Bearer " + (key or master), "Content-Type": "application/json"}
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(base + path, data=data, headers=headers, method="POST" if data else "GET")
+    return json.load(urllib.request.urlopen(req, timeout=40))
+
+old_info = call("/key/info", key=old)
+info = old_info["info"]
+stamp = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+body = {
+    "key_alias": "ADMIN_THOMAS-" + stamp,
+    "user_id": info.get("user_id") or "ADMIN_THOMAS",
+    "team_id": info["team_id"],
+    "rpm_limit": info.get("rpm_limit") or 120,
+    "duration": "365d",
+    "models": info.get("models") or [],
+    "metadata": info.get("metadata") or {},
+}
+new = call("/key/generate", body)
+if not new.get("key"):
+    raise SystemExit("Gateway returned no replacement key")
+call("/v1/models", key=new["key"])
+new_row = "ADMIN_THOMAS\t" + new.get("key_id", "") + "\t" + new["key"]
+store.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+tmp = store.with_suffix(".rotate")
+tmp.write_text("\n".join(rows + [new_row]) + "\n")
+tmp.chmod(0o600)
+tmp.replace(store)
+for relative in (".config/opencode/secrets/luni-api-key", ".config/llm-infra/ADMIN_THOMAS.key"):
+    target = home / relative
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temp = target.with_name(target.name + ".rotate")
+    temp.write_text(new["key"])
+    temp.chmod(0o600)
+    temp.replace(target)
+for target in (home / ".config/opencode/opencode.jsonc", home / ".config/opencode/opencode.json"):
+    if target.exists() and old in target.read_text():
+        temp = target.with_name(target.name + ".rotate")
+        temp.write_text(target.read_text().replace(old, new["key"]))
+        temp.chmod(0o600)
+        temp.replace(target)
+call("/key/delete", {"key_aliases": ["ADMIN_THOMAS"]})
+print("ADMIN_THOMAS rotated; consumers updated and old alias revoked after local verification")
+PY
+    "${root}/scripts/refresh-knowledge-role-scope.sh"
+    ;;
+
+
   --revoke)
     [[ -n "${2:-}" ]] || die "Aufruf: $0 --revoke BENUTZER ODER SCHLUESSELHASH"
     require_gateway
@@ -161,5 +235,5 @@ PY
     fi
     ;;
 
-  *) die "Unbekannter Modus: $1 (erlaubt: --list, --issue, --revoke, --check)" ;;
+  *) die "Unbekannter Modus: $1 (erlaubt: --list, --issue, --rotate-owner, --revoke, --check)" ;;
 esac

@@ -41,12 +41,12 @@ DROPIN_DIR='/etc/systemd/system/dnsmasq.service.d'
 DROPIN="${DROPIN_DIR}/99-llm-infra.conf"
 DIENST='dnsmasq.service'
 LAN_DOMAIN="${LAN_DOMAIN:-$(hostname)}"
-LAN_IPS=(${LAN_BIND_IPS:-})
+read -r -a LAN_IPS <<<"${LAN_BIND_IPS:-}"
 # Zusaetzliche Endungen, unter denen die Zone ebenfalls antwortet. Windows
 # haengt an zweiteilige Namen Suchendungen an (die vom Router verteilte
 # Domain), und ein Name wie homepage.<LAN_DOMAIN>.lan geht dann an den
 # Router statt an uns. Leer laesst die Zone exakt so, wie sie ist.
-LAN_DNS_SUFFIXES=(${LAN_DNS_SUFFIXES:-})
+read -r -a LAN_DNS_SUFFIXES <<<"${LAN_DNS_SUFFIXES:-}"
 ROLLEN=(homepage grafana littlem llm-direct dozzle direct-llm)
 
 ist_ipv4() {

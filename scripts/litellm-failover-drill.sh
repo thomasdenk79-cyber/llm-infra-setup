@@ -43,7 +43,9 @@ PY
 chmod 0600 "$work/config.yaml"   # enthaelt nur os.environ-Platzhalter, keine Werte
 
 # Master-Key nur in diese Shell, nie ausgeben.
-set -a; . "${envf}"; set +a
+# shellcheck disable=SC1090
+set -a; # shellcheck disable=SC1090
+. "${envf}"; set +a
 
 podman run -d --name "${DRILL_NAME}" \
   --network=llm-inference \
@@ -58,7 +60,7 @@ podman run -d --name "${DRILL_NAME}" \
 
 echo "== Warte auf Bohrer-Liveliness (max 2 min) =="
 ok=0
-for i in $(seq 1 40); do
+for _ in $(seq 1 40); do
   curl -fsS --max-time 2 "http://127.0.0.1:${DRILL_PORT}/health/liveliness" >/dev/null 2>&1 && { ok=1; break; }
   sleep 3
 done

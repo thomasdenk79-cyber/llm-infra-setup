@@ -43,6 +43,7 @@ gateway_key() {
   [[ -r "${envf}" ]] || return 1
   # shellcheck disable=SC1090
   ( set -a; . "${envf}"; [[ -n "${LITELLM_MASTER_KEY:-}" ]] ) || return 1
+  # shellcheck disable=SC1090
   ( set -a; . "${envf}"; printf '%s' "${LITELLM_MASTER_KEY}" )
 }
 
@@ -91,7 +92,6 @@ gpu_lock_busy() {
   # True, wenn das Lock-File existiert UND von jemandem gehalten wird.
   local lock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/copilot-sm120-gpu.lock"
   [[ -e "${lock}" ]] || return 1
-  local fd
   exec 9<>"${lock}" 2>/dev/null || return 1
   if flock -n 9; then flock -u 9; exec 9>&-; return 1; fi
   exec 9>&-

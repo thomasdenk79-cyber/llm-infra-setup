@@ -23,6 +23,7 @@ check_only=0
 # Lokale Laufzeit-Secrets aus derselben Env-Datei wie die Quadlet sie zieht.
 # Nur ins Gedaechtnis laden, niemals ausgeben.
 secrets_file="${LLM_INFRA_SECRETS_DIR:-${HOME}/.config/llm-infra}/gateway.env"
+# shellcheck disable=SC1090
 [[ -f "$secrets_file" ]] && source "$secrets_file"
 
 # --- stabile Vorgaben (in versions.lock gepinnt) ---------------------------

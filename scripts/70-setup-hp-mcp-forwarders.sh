@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
 unit_dir="$HOME/.config/systemd/user"
 install -d -m 0755 "$unit_dir"
 for spec in local-ai:8091:18091 knowledge:8092:18092; do

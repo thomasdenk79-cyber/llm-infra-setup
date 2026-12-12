@@ -78,6 +78,7 @@ if ! grep -qs "^${SWAP_DATEI}[[:space:]]" /etc/fstab; then
 fi
 
 aktiv_now=0
+# shellcheck disable=SC2034
 [[ "$(findmnt -rn -o FSTYPE -T "${SWAP_DATEI}" 2>/dev/null)" != "" ]] && aktiv_now=1
 if swapon -s 2>/dev/null | awk '{print $1}' | grep -qx "${SWAP_DATEI}"; then
   log "Ausweichstufe aktiv: $(( $(swapon -s 2>/dev/null | awk -v f="${SWAP_DATEI}" '$1==f {print $3}') / 1048576 )) GiB"

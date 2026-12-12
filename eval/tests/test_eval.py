@@ -41,16 +41,21 @@ class EvalTests(unittest.TestCase):
 
     def test_opencode_runner_uses_restricted_agent(self):
         observed = []
-        class Process: returncode = 0
-        original = evalmod.subprocess.run
+
+        class Process:
+            returncode = 0
+
         def fake_run(argv, **kwargs):
             observed.extend(argv)
             return Process()
+
+        original = evalmod.subprocess.run
         evalmod.subprocess.run = fake_run
         try:
-            evalmod.run_opencode("siemens/gpt-oss-120b", "question", None, 5)
+            metrics, answer, error = evalmod.run_opencode("siemens/gpt-oss-120b", "question", None, 5)
         finally:
             evalmod.subprocess.run = original
+        self.assertIn("--agent", observed)
         self.assertEqual(observed[observed.index("--agent") + 1], "edi-knowledge")
 
     def test_json_event_parser_and_metrics(self):

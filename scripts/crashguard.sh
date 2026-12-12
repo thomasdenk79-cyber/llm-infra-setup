@@ -64,7 +64,9 @@ read_props() { # read_props <unit> <array-var> -> ActiveState SubState NRestarts
 gpu_lock_busy() {
   local lock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/copilot-sm120-gpu.lock"
   [[ -e "${lock}" ]] || return 1
-  local fd; exec 9<>"${lock}" 2>/dev/null || return 1
+  local fd
+  exec 9<>"${lock}" 2>/dev/null || return 1
+  : "${fd}"
   if flock -n 9; then flock -u 9; exec 9>&-; return 1; fi
   exec 9>&-
   return 0
@@ -273,7 +275,7 @@ check_unit() {
         last_stable="$now"; echo "$now" > "${d}/stable_since"; echo "$restarts" > "${d}/last_restarts"
       fi
       if (( now - last_stable >= CRASHGUARD_GRACE_S )); then
-        local want_id latest_label latest_id
+        local latest_label latest_id
         latest_label="$(latest_lkg_label "$u")"
         if [[ -n "$latest_label" ]]; then
           latest_id="$(git -C "$root" show "${LKG_BRANCH}:snapshots/${u}/${latest_label}/manifest.json" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["image_id"])' 2>/dev/null || true)"

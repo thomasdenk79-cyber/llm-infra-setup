@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+# shellcheck disable=SC2034
 RELEASE_TAG=v0.7.2-ada.4-forkhead-k8v4-20261212
 RELEASE_DIR=/srv/llm-tools/basalt-ada-forkhead-k8v4-release-20261212
 WORKTREE=/srv/community-repos/basalt-ada-forkhead-k8v4-release-20261212

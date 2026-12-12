@@ -98,7 +98,8 @@ if ! nvidia-smi -L >/dev/null 2>&1; then
   echo 'Der NVIDIA-Treiber ist eingebaut, aber der laufende Kernel sieht die GPU noch nicht.'
   echo 'Ein Neustart ist noetig; dasselbe Skript danach einfach erneut ausfuehren.'
   echo '  sudo systemctl reboot && ./setup.sh    (beim naechsten Login)'
-  if [[ "${AUTO_REBOOT}" == 1 ]]; then run sudo systemctl reboot; fi
+  # shellcheck disable=SC2033
+  if [[ "${AUTO_REBOOT}" == 1 ]]; then sudo systemctl reboot; fi
   status 'waiting-for-reboot'
   exit 0
 fi

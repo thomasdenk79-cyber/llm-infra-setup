@@ -42,6 +42,7 @@ env_wert() {
 # Das Administratorkonto ist NICHT Sache dieser Datei: es legt
 # scripts/64-setup-open-webui-account.sh an und pflegt den Zugangswert in der
 # Zugangsdatei. Zwei Schreibende fuer dieselbe Zeile waeren zwei Wahrheiten.
+# shellcheck disable=SC2120
 chat_service_key() {
   # Der Chat dient Anwenderinnen und Anwendern, darf also nicht den
   # Master-Schluessel des Gateways halten: der kann Schluessel anlegen und
@@ -152,7 +153,7 @@ ensure_base_credentials() {
     "${HOME}/.local/share/llm-infra/open-webui" \
     "${HOME}/.local/share/llm-infra/homepage/logs"
 
-  local postgres_env="${SECRETS_DIR}/postgres.env" created=0 pw master salt webui grafana_pw
+  local postgres_env="${SECRETS_DIR}/postgres.env" created=0 pw master salt grafana_pw
 
   if [[ ! -f "${postgres_env}" ]]; then
     pw="$(random_secret 16)"

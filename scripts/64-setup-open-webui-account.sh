@@ -89,7 +89,6 @@ if [[ -z "$BESTEHEND" ]]; then
   fi
   [[ -n "$EML" ]] || EML="betrieb@llm.lokal"
   PW="$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24)"
-  local koerper2
   koerper2="$(mktemp)"
   ( umask 077; EMLV="$EML" PWV="$PW" python3 -c 'import json,os;print(json.dumps({"name":"Betrieb","email":os.environ["EMLV"],"password":os.environ["PWV"]}))' > "${koerper2}" )
   code="$(curl -s -m 25 -o /dev/null -w '%{http_code}' -X POST "${BASIS}/api/v1/auths/signup" \
