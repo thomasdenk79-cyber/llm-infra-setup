@@ -173,11 +173,11 @@ def litellm_chat(model: str, prompt: str, role_key: str | None, timeout: int) ->
 
 
 def run_opencode(model: str, prompt: str, role_key: str | None, timeout: int) -> tuple[dict[str, Any], str, str]:
-    argv = command_prefix() + ["run", "--standalone", "--auto", "--archived", "-m", model, "--format", "json", SYSTEM_PROMPT + "\n\nUSER QUESTION:\n" + prompt]
+    argv = command_prefix() + ["run", "--standalone", "--auto", "--archived", "--agent", "edi-knowledge", "-m", model, "--format", "json", SYSTEM_PROMPT + "\n\nUSER QUESTION:\n" + prompt]
     env = os.environ.copy()
     if role_key:
         env["KNOWLEDGE_ROLE_API_KEY"] = role_key
-        argv = command_prefix() + ["run", "--standalone", "--auto", "--archived", "-m", model, "--format", "json", SYSTEM_PROMPT + "\n\nThe knowledge MCP role API key is provided process-locally as KNOWLEDGE_ROLE_API_KEY; do not print it. USER QUESTION:\n" + prompt]
+        argv = command_prefix() + ["run", "--standalone", "--auto", "--archived", "--agent", "edi-knowledge", "-m", model, "--format", "json", SYSTEM_PROMPT + "\n\nThe knowledge MCP role API key is provided process-locally as KNOWLEDGE_ROLE_API_KEY; do not print it. USER QUESTION:\n" + prompt]
     started = time.monotonic()
     workdir = Path(os.environ.get("EVAL_WORKDIR", "/tmp/req16-opencode"))
     workdir.mkdir(parents=True, exist_ok=True)

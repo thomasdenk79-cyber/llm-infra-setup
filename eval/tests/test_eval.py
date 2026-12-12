@@ -39,6 +39,20 @@ class EvalTests(unittest.TestCase):
         metrics = evalmod.extract_metrics(events, 1.0)
         self.assertEqual((metrics["input_tokens"], metrics["output_tokens"]), (30, 4))
 
+    def test_opencode_runner_uses_restricted_agent(self):
+        observed = []
+        class Process: returncode = 0
+        original = evalmod.subprocess.run
+        def fake_run(argv, **kwargs):
+            observed.extend(argv)
+            return Process()
+        evalmod.subprocess.run = fake_run
+        try:
+            evalmod.run_opencode("siemens/gpt-oss-120b", "question", None, 5)
+        finally:
+            evalmod.subprocess.run = original
+        self.assertEqual(observed[observed.index("--agent") + 1], "edi-knowledge")
+
     def test_json_event_parser_and_metrics(self):
         out = '\n'.join([
             json.dumps({"type": "tool_call", "name": "search"}),
