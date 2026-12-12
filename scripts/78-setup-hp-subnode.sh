@@ -100,7 +100,8 @@ GRANT pg_monitor TO pgexporter;
 SQL
 
   log "Oracle: Monitoring-Nutzer ora_exporter in PDB ${ORA_PDB} (${ORA_CONTAINER})"
-  ora_podman exec -i "${ORA_CONTAINER}" bash -s <<SQL
+  # Das SQL muss zu sqlplus und nicht zu bash: hieredoc als stdin an sqlplus.
+  ora_podman exec -i "${ORA_CONTAINER}" bash -lc 'sqlplus -s / as sysdba' <<SQL
 whenever sqlerror continue
 alter session set container=${ORA_PDB};
 declare n number;
