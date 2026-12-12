@@ -4,9 +4,11 @@
 #   ./scripts/73-setup-vllm-forwarder.sh           Unit installieren und starten
 #   ./scripts/73-setup-vllm-forwarder.sh --check   nur pruefen
 #
-# Noetig, solange die Runtime ihr API nur auf 127.0.0.1 veroeffentlicht (Port
-# 30000) und Container im Inferenz-Netz die Host-Loopback nicht sehen. Ohne
-# diesen Weiterleiter finden Prometheus (Job vllm) und LiteLLM die Runtime nicht.
+# Noetig, solange die Runtime ihr API nur auf 127.0.0.1 veroeffentlicht und
+# Container im Inferenz-Netz die Host-Loopback nicht sehen. Ohne diesen
+# Weiterleiter finden Prometheus (Job vllm) und LiteLLM die Runtime nicht.
+# Der Upstream-Port steht in systemd/llm-vllm-forwarder.service
+# (VLLM_UPSTREAM; aktuell 127.0.0.1:8088 = Basalt-FN/Qwen3.8-Flash-Next).
 set -Eeuo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${root}/lib/common.sh"
