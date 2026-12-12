@@ -600,6 +600,10 @@ ca_bundle_rebuild() {
     sudo -n install -m 0644 "${CA_FILE}" /usr/local/share/ca-certificates/caddy-local-authority-root.crt \
       || die "install nach /usr/local/share/ca-certificates schlug fehl (sudo -n pruefen)"
     sudo -n update-ca-certificates || log "WARNUNG: update-ca-certificates lief nicht - von Hand: sudo update-ca-certificates"
+  elif have trust && sudo -n trust extract-compat 2>/dev/null; then
+    log 'CA-Kompatibilitaets-Bundle via trust extract-compat neu gebaut'
+  else
+    log 'WARNUNG: Weder update-ca-trust noch update-ca-certificates noch "trust extract-compat" verfuegbar - System-Bundle NICHT neu gebaut. Saemtliche Pruefpunkte mit curl -k gegenchecken und Bundle von Hand aktualisieren.'
   fi
 }
 
