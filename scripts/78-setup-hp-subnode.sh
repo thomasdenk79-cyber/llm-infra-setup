@@ -54,8 +54,15 @@ port_up() { local c; c=$(curl -s -o /dev/null --max-time 3 -w '%{http_code}' "ht
 # Eine HTTP-Sonde (curl http://...) scheitert daher immer mit "Empty reply",
 # auch wenn der Agent gesund ist. openssl s_client liefert fuer den
 # Handshake NICHTS Verlaessliches als Exit-Code (1 bei Self-Signed und bei
-# totem Port); decisive ist das server-Zertifikat in der Ausgabe.
-port_up_tls() { echo | timeout 5 openssl s_client -connect "127.0.0.1:$1" 2>/dev/null | grep -q 'subject='; }
+# totem Port); decisive ist das server-Zertifikat in der Ausgabe. Die
+# Ausgabe wird gesammelt statt pipe-gegrript: grep -q schliesst die Pipe
+# frueh, openssl stirbt an SIGPIPE und pipefail wuerde das Ergebnis
+# faelschlich verdrehen.
+port_up_tls() {
+  local out
+  out=$(echo | timeout 5 openssl s_client -connect "127.0.0.1:$1" 2>/dev/null) || true
+  [[ "${out}" == *"subject="* ]]
+}
 
 check_only=0
 [[ "${1:-}" == "--check" ]] && check_only=1
