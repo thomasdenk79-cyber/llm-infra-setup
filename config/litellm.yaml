@@ -283,13 +283,13 @@ model_list:
 
 mcp_servers:
   local_ai:
-    url: http://host.containers.internal:18091/mcp/
+    url: http://192.168.0.203:18091/mcp/
     transport: http
     allow_all_keys: true
     available_on_public_internet: false
     timeout: 60
   knowledge:
-    url: http://host.containers.internal:18092/mcp/
+    url: http://192.168.0.203:18092/mcp/
     transport: http
     allow_all_keys: true
     delegate_auth_to_upstream: true
