@@ -12,8 +12,10 @@ Git-Verlauf: `git show HEAD:docs/status.md`. Fortsetzungsanker ist
 
 - P16 Ada uses Swift NVFP4 on port 30031 with direct PLE, INT8 KV and a 12 GiB resident budget; exact `SWIFT_OK` smoke passed. RAM PLE loaded but the exact smoke timed out, so direct remains the verified arm.
 - HP uses Swift NVFP4 with direct PLE and an exact `SWIFT_OK` smoke pass; RAM PLE also passed exact smoke. Conservative 6960-slot expert cache, 1024 MiB VRAM reserve and 6144 MiB RAM reserve are scripted, and the Piggy12 container is preserved as rollback.
-- DQ8/DQ6_K packs are complete. RTX PRO 6000 work remains gated by an owner-approved GPU window; no window or port 30000/8088 lifecycle action was taken.
-- Evidence and requirements: `docs/basalt-swift-qwen4.md`.
+- DQ8/DQ6_K packs are complete. The provisional quality-first RTX PRO 6000 arm is main `88036636f79b`, DQ8, INT8 KV and MTP/spec 8, with RAM PLE conservative until repeated direct/RAM evidence is possible.
+- Live main DQ8 exact smoke and main DQ6_K exact smoke pass on port 8088. Stable DQ6_K launch evidence is invalidated by `--kv-pool on` being rejected; no stable-main benchmark claim is made.
+- RTX PRO 6000 work remains gated by an owner-approved GPU window; no window or port 30000/8088 lifecycle action was taken.
+- Evidence and requirements: `docs/basalt-swift-qwen4.md` and `docs/basalt-fn-6000-comparison.md`.
 
 
 ## Ada Forkhead K8V4 (2026-12-12)
