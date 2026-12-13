@@ -76,9 +76,14 @@ read_state_value() {
 
 write_dropin() {
   mkdir -p "$unit_dir"
+  local entry
   {
     echo '[Service]'
-    printf '%s\n' "${lowmem_environment[@]}"
+    # systemd drop-ins require Environment= directives; bare KEY=VALUE lines
+    # are ignored with "Unknown key name" warnings (2026-12-13 live failure).
+    for entry in "${lowmem_environment[@]}"; do
+      printf 'Environment="%s"\n' "$entry"
+    done
   } > "$dropin"
   chmod 0644 "$dropin"
   systemctl --user daemon-reload

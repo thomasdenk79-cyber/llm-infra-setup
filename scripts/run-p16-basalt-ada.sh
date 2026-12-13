@@ -42,6 +42,14 @@ if [[ "$BASALT_ADA_EXPERT_PLACEMENT" = mmap ]]; then
   expert_placement_args=(--mmap-experts)
 fi
 
+# The engine CLI requires --resident-budget-gib to be a positive number; the
+# internal default (flag omitted) is resident_budget=0, i.e. no resident
+# experts. Passing an explicit 0 is rejected, so omit the flag for 0.
+resident_budget_args=(--resident-budget-gib "$BASALT_ADA_RESIDENT_BUDGET_GIB")
+if [[ "$BASALT_ADA_RESIDENT_BUDGET_GIB" = 0 ]]; then
+  resident_budget_args=()
+fi
+
 [ -x "$BINARY" ] || { echo "missing release binary: $BINARY" >&2; exit 1; }
 [ -x "$WORKTREE/.venv/bin/python" ] || { echo "missing worktree python: $WORKTREE/.venv/bin/python" >&2; exit 1; }
 
@@ -63,7 +71,7 @@ exec "$WORKTREE/.venv/bin/python" -m serve.server \
   --expert-cache auto --pool-workers 8 \
   --adapt-swaps 96 --peer-adapt-swaps 0 --prefill-cpu-share 0 \
   --vram-reserve-mib 128 --ram-reserve-mib 2048 \
-  --resident-budget-gib "$BASALT_ADA_RESIDENT_BUDGET_GIB" \
+  "${resident_budget_args[@]}" \
   --checkpoint-pool-mib "$BASALT_ADA_CHECKPOINT_POOL_MIB" \
   --prompt-cache "$BASALT_ADA_PROMPT_CACHE" \
   --conversation-cache-mib "$BASALT_ADA_CONVERSATION_CACHE_MIB" \
