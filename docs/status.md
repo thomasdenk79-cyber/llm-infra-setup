@@ -21,6 +21,21 @@ Git-Verlauf: `git show HEAD:docs/status.md`. Fortsetzungsanker ist
 - **Smoke:** direct forwarder chat and LiteLLM chat both returned HTTP 200. GPU0 used 11796 MiB, GPU1 remained separate.
 - **Commands:** `make basalt-ada-plan`, `make basalt-ada`, `make basalt-ada-check`, `make basalt-ada-forwarder-check`.
 
+### Messfenster-Low-Memory-Profil (2026-12-13)
+
+- **Zweck:** Host-RAM entlasten, wenn Basalt Flash-Next auf
+  RTX PRO 6000 testweise `--ple-io ram` messen soll.
+- **Wirkung:** Ada bleibt auf Modell, K8V4, GPU0 und Port 30031; PLE geht auf
+  `direct`, Experten auf `mmap`, Resident-/Checkpoint-/Prompt-/Conversation-Caches
+  auf 0. Der Embedding-Lane wird nur während des Fensters pausiert.
+- **Sicherheitsschranke:** `--apply` und `--stage` verweigern den Eingriff, solange
+  ein `benchmark.py`-Prozess aktiv ist. Der Prozess-Check ist eine Momentaufnahme;
+  ein zwischen Pruefung und Neustart gestarteter Lauf waere nicht mehr abzufangen.
+  `--restore` entfernt den Drop-in und stellt den vorherigen Zustand wieder her.
+- **Befehle:** `make basalt-ada-lowmem-plan`, `make basalt-ada-lowmem-stage`,
+  `make basalt-ada-lowmem`, `make basalt-ada-lowmem-status`,
+  `make basalt-ada-lowmem-restore`.
+
 ## Verifizierter Zustand (2026-11-16)
 
 ### CDI-Beschreibung

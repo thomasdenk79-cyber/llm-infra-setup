@@ -244,6 +244,16 @@ basalt-ada:
 	./scripts/install-p16-basalt-ada.sh --apply
 basalt-ada-check:
 	./scripts/install-p16-basalt-ada.sh --check
+basalt-ada-lowmem-plan:
+	./scripts/switch-p16-basalt-ada-measurement-lowmem.sh --plan
+basalt-ada-lowmem-stage:
+	./scripts/switch-p16-basalt-ada-measurement-lowmem.sh --stage
+basalt-ada-lowmem:
+	./scripts/switch-p16-basalt-ada-measurement-lowmem.sh --apply
+basalt-ada-lowmem-restore:
+	./scripts/switch-p16-basalt-ada-measurement-lowmem.sh --restore
+basalt-ada-lowmem-status:
+	./scripts/switch-p16-basalt-ada-measurement-lowmem.sh --status
 basalt-ada-forwarder-plan:
 	./scripts/77-setup-basalt-ada-forwarder.sh --plan
 basalt-ada-forwarder:

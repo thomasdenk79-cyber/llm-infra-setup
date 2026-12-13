@@ -9,6 +9,39 @@ BINARY="$RELEASE_DIR/bin/basalt"
 MODEL=/srv/llm-models/Qwen4-35B-A3B-GGUF-basalt/Qwen4-35B-A3B-UD-Q5_K_M.basalt
 PROFILE=/srv/llm-models/Qwen4-35B-A3B-Basalt/profile/qwen4exp-40x256.prof
 
+# Measurement-window memory profile. The defaults preserve the production
+# placement; the low-memory override only changes host-RAM placement, not the
+# model, KV format, GPU, port or API.
+BASALT_ADA_PLE_IO=${BASALT_ADA_PLE_IO:-ram}
+BASALT_ADA_RESIDENT_BUDGET_GIB=${BASALT_ADA_RESIDENT_BUDGET_GIB:-12}
+BASALT_ADA_CHECKPOINT_POOL_MIB=${BASALT_ADA_CHECKPOINT_POOL_MIB:-1024}
+BASALT_ADA_PROMPT_CACHE=${BASALT_ADA_PROMPT_CACHE:-4}
+BASALT_ADA_CONVERSATION_CACHE_MIB=${BASALT_ADA_CONVERSATION_CACHE_MIB:-3072}
+BASALT_ADA_CONVERSATION_CACHE_SLOTS=${BASALT_ADA_CONVERSATION_CACHE_SLOTS:-4}
+BASALT_ADA_EXPERT_PLACEMENT=${BASALT_ADA_EXPERT_PLACEMENT:-resident}
+
+case "$BASALT_ADA_PLE_IO" in
+  direct|ram) ;;
+  *) echo "invalid BASALT_ADA_PLE_IO: $BASALT_ADA_PLE_IO" >&2; exit 1 ;;
+esac
+case "$BASALT_ADA_EXPERT_PLACEMENT" in
+  resident|mmap) ;;
+  *) echo "invalid BASALT_ADA_EXPERT_PLACEMENT: $BASALT_ADA_EXPERT_PLACEMENT" >&2; exit 1 ;;
+esac
+for value in \
+  "$BASALT_ADA_RESIDENT_BUDGET_GIB" \
+  "$BASALT_ADA_CHECKPOINT_POOL_MIB" \
+  "$BASALT_ADA_PROMPT_CACHE" \
+  "$BASALT_ADA_CONVERSATION_CACHE_MIB" \
+  "$BASALT_ADA_CONVERSATION_CACHE_SLOTS"; do
+  [[ "$value" =~ ^[0-9]+$ ]] || { echo "invalid numeric Basalt Ada memory setting: $value" >&2; exit 1; }
+done
+
+expert_placement_args=(--resident-experts)
+if [[ "$BASALT_ADA_EXPERT_PLACEMENT" = mmap ]]; then
+  expert_placement_args=(--mmap-experts)
+fi
+
 [ -x "$BINARY" ] || { echo "missing release binary: $BINARY" >&2; exit 1; }
 [ -x "$WORKTREE/.venv/bin/python" ] || { echo "missing worktree python: $WORKTREE/.venv/bin/python" >&2; exit 1; }
 
@@ -29,7 +62,12 @@ exec "$WORKTREE/.venv/bin/python" -m serve.server \
   --kv k8v4 --kv-resident 0 \
   --expert-cache auto --pool-workers 8 \
   --adapt-swaps 96 --peer-adapt-swaps 0 --prefill-cpu-share 0 \
-  --vram-reserve-mib 128 --ram-reserve-mib 2048 --resident-budget-gib 12 \
-  --checkpoint-pool-mib 1024 --prompt-cache 4 \
-  --conversation-cache-mib 3072 --conversation-cache-slots 4 --conversation-cache-disk-mib 0 \
-  --max-context 262144 --fit-max-tokens --ple-io ram --resident-experts
+  --vram-reserve-mib 128 --ram-reserve-mib 2048 \
+  --resident-budget-gib "$BASALT_ADA_RESIDENT_BUDGET_GIB" \
+  --checkpoint-pool-mib "$BASALT_ADA_CHECKPOINT_POOL_MIB" \
+  --prompt-cache "$BASALT_ADA_PROMPT_CACHE" \
+  --conversation-cache-mib "$BASALT_ADA_CONVERSATION_CACHE_MIB" \
+  --conversation-cache-slots "$BASALT_ADA_CONVERSATION_CACHE_SLOTS" \
+  --conversation-cache-disk-mib 0 \
+  --max-context 262144 --fit-max-tokens --ple-io "$BASALT_ADA_PLE_IO" \
+  "${expert_placement_args[@]}"
