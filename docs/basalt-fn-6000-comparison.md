@@ -7,7 +7,7 @@
 - Live lane: main Basalt `88036636f79bb2834bf62aa941ae96429da76b3b`, DQ8, port `8088`, direct PLE.
 - Fresh live exact smoke passed with `reasoning_effort=none`: `SWIFT_OK`; prompt 23, decode 4, 536.1 prompt tok/s, 212.8 decode tok/s.
 - Port `30000`, Speedy/SGLang and port `8088` lifecycle state were not changed by this audit.
-- No explicit owner-approved RTX PRO 6000 GPU-window gate was found.
+- Historical owner approval exists in `/srv/luni-repos/luni-ai-operator/log/actions.log` at 2026-12-12 21:36Z and 22:01Z for the port 8088 Basalt window and stopping/restoring Speedy. It has no renewed post-Xid-79/post-recovery scope, so new post-recovery benchmark or lifecycle action requires explicit re-confirmation.
 
 ## Requirements register
 
@@ -20,8 +20,8 @@
 | REQ-LOSSLESS-CPU | Lossless flag, quality-suite and KV-pool CPU gates pass | PASS | Fresh stable/main `quality_suite_test`, `flag_rules_test`, `kv_pool_test`: 3/3 each |
 | REQ-LIVE-DQ8 | DQ8 exact smoke passes on live main lane | PASS | HTTP 200, exact `SWIFT_OK`, direct PLE |
 | REQ-LIVE-DQ6 | DQ6_K exact smoke passes on main lane | PASS | Direct PLE, exact `basalt-smoke-ok` smoke in the 064812 run |
-| REQ-NO-SPEEDY | No Speedy/SGLang or port 30000 lifecycle change | PASS | No owner gate and no change |
-| REQ-GPU-WINDOW | DQ8/DQ6 and direct/RAM comparison requires an owner gate | BLOCKED | No approved GPU window record found |
+| REQ-NO-SPEEDY | No Speedy/SGLang or port 30000 lifecycle change | PASS | Historical owner window policy exists; no new lifecycle change |
+| REQ-GPU-WINDOW | DQ8/DQ6 and direct/RAM comparison requires an owner gate | BLOCKED | Historical approval exists for 8088, but no renewed post-Xid-79/post-recovery window record is present |
 
 ## Download identity
 
@@ -103,7 +103,7 @@ This is a provisional arm, not a final post-recovery winner.
 
 ## Exact blocker
 
-A final winner requires a matched, repeated GPU benchmark after an explicit owner-approved RTX PRO 6000 GPU window:
+Historical owner approval is recorded for the port 8088 Basalt window, including stop Speedy/run Basalt/restore Speedy policy. It is not a renewed post-Xid-79/post-recovery benchmark authorization. A final winner requires a matched, repeated GPU benchmark after explicit re-confirmation of the post-recovery RTX PRO 6000 GPU window:
 
 1. verify stable-DQ6 and main-DQ6 with the corrected `--kv-pool` launch syntax;
 2. compare DQ8/DQ6_K at equal direct/RAM PLE, INT8 KV, spec/MTP and max-running settings;
@@ -111,4 +111,4 @@ A final winner requires a matched, repeated GPU benchmark after an explicit owne
 4. require exact DQ6/DQ8 quality or exact greedy replay evidence plus matched throughput/TTFT;
 5. record PCIe/AER/Xid and GPU/host identity for every repeat.
 
-Without that gate, no safe local action can switch the live 8088 engine, stop unrelated work or claim a fully verified best fork/settings pair.
+Without renewed re-confirmation, no safe local action can switch the live 8088 engine, stop unrelated work or claim a fully verified best fork/settings pair.

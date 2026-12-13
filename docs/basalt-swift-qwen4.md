@@ -36,8 +36,8 @@
 - No `.part`, `.incomplete`, or `.tmp` DQ downloads remain.
 - Live main build observed earlier on port 8088: `88036636f79b`, CMake architecture SM120, DQ8, direct PLE, K8V5 KV, MTP/spec 8, max-running 8. Port 8088 was not changed or restarted.
 - CTest: main build `88036636f79b` has 315 registered tests. A final 36-test targeted CPU/subsystem subset passed 36/36. A broader CPU-labelled run passed 139/141; repeated GPU-sensitive findings were `pdl_order` and `gpu_select_test` (plus `prompt_split_state_test` in the first subset).
-- No owner-approved RTX PRO 6000 GPU-window record was found. The remaining DQ8/DQ6 and fork/flag benchmark comparison requires that window.
+- Historical owner approval exists for the port 8088 Basalt window. After the post-Xid-79 GPU recovery, renewed explicit owner re-confirmation is required before any post-recovery DQ8/DQ6 or fork/flag lifecycle or benchmark action.
 
 ## Stop gate
 
-No safe local next action can start or stop GPU workloads. Continue only after an explicit owner-approved RTX PRO 6000 GPU-window gate, then preserve engine identity and run matched DQ8/DQ6 measurements with the existing benchmark driver.
+No safe local next action can start or stop GPU workloads. Continue only after renewed explicit owner re-confirmation of the post-recovery RTX PRO 6000 GPU window, then preserve engine identity and run matched DQ8/DQ6 measurements with the existing benchmark driver.

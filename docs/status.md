@@ -14,7 +14,7 @@ Git-Verlauf: `git show HEAD:docs/status.md`. Fortsetzungsanker ist
 - HP uses Swift NVFP4 with direct PLE and an exact `SWIFT_OK` smoke pass; RAM PLE also passed exact smoke. Conservative 6960-slot expert cache, 1024 MiB VRAM reserve and 6144 MiB RAM reserve are scripted, and the Piggy12 container is preserved as rollback.
 - DQ8/DQ6_K packs are complete. The provisional quality-first RTX PRO 6000 arm is main `88036636f79b`, DQ8, INT8 KV and MTP/spec 8, with RAM PLE conservative until repeated direct/RAM evidence is possible.
 - Live main DQ8 exact smoke and main DQ6_K exact smoke pass on port 8088. Stable DQ6_K launch evidence is invalidated by `--kv-pool on` being rejected; no stable-main benchmark claim is made.
-- RTX PRO 6000 work remains gated by an owner-approved GPU window; no window or port 30000/8088 lifecycle action was taken.
+- RTX PRO 6000 work has historical owner approval for the port 8088 window, but renewed explicit post-Xid-79/post-recovery re-confirmation is required before new benchmark or lifecycle action; no window or port 30000/8088 lifecycle action was taken by this audit.
 - Fresh 2026-12-13 evidence: stable CPU suite 139/142, main CPU suite 139/141, NVFP4/MTP/KV/PLE target subset 10/10 on both builds, P3 hardening 24/24, lossless CPU sample 3/3 on both builds; live main/DQ8 exact `SWIFT_OK` smoke passed at 536.1 prompt/212.8 decode tok/s on port 8088.
 - Evidence and requirements: `docs/basalt-swift-qwen4.md` and `docs/basalt-fn-6000-comparison.md`.
 
