@@ -6,13 +6,14 @@ RELEASE_TAG=v0.7.2-ada.4-forkhead-k8v4-20261212
 RELEASE_DIR=/srv/llm-tools/basalt-ada-forkhead-k8v4-release-20261212
 WORKTREE=/srv/community-repos/basalt-ada-forkhead-k8v4-release-20261212
 BINARY="$RELEASE_DIR/bin/basalt"
-MODEL=/srv/llm-models/Qwen4-35B-A3B-GGUF-basalt/Qwen4-35B-A3B-UD-Q5_K_M.basalt
-PROFILE=/srv/llm-models/Qwen4-35B-A3B-Basalt/profile/qwen4exp-40x256.prof
+MODEL=${BASALT_ADA_MODEL:-/srv/llm-models/Qwen4-35B-A3B-GGUF-basalt/Qwen4-35B-A3B-UD-Q5_K_M.basalt}
+PROFILE=${BASALT_ADA_PROFILE:-/srv/llm-models/Qwen4-35B-A3B-Basalt/profile/qwen4exp-40x256.prof}
 
 # Measurement-window memory profile. The defaults preserve the production
 # placement; the low-memory override only changes host-RAM placement, not the
 # model, KV format, GPU, port or API.
 BASALT_ADA_PLE_IO=${BASALT_ADA_PLE_IO:-ram}
+BASALT_ADA_KV=${BASALT_ADA_KV:-k8v4}
 BASALT_ADA_RESIDENT_BUDGET_GIB=${BASALT_ADA_RESIDENT_BUDGET_GIB:-12}
 BASALT_ADA_CHECKPOINT_POOL_MIB=${BASALT_ADA_CHECKPOINT_POOL_MIB:-1024}
 BASALT_ADA_PROMPT_CACHE=${BASALT_ADA_PROMPT_CACHE:-4}
@@ -23,6 +24,10 @@ BASALT_ADA_EXPERT_PLACEMENT=${BASALT_ADA_EXPERT_PLACEMENT:-resident}
 case "$BASALT_ADA_PLE_IO" in
   direct|ram) ;;
   *) echo "invalid BASALT_ADA_PLE_IO: $BASALT_ADA_PLE_IO" >&2; exit 1 ;;
+esac
+case "$BASALT_ADA_KV" in
+  k8v4|int8|nvfp4) ;;
+  *) echo "invalid BASALT_ADA_KV: $BASALT_ADA_KV" >&2; exit 1 ;;
 esac
 case "$BASALT_ADA_EXPERT_PLACEMENT" in
   resident|mmap) ;;
@@ -52,6 +57,8 @@ fi
 
 [ -x "$BINARY" ] || { echo "missing release binary: $BINARY" >&2; exit 1; }
 [ -x "$WORKTREE/.venv/bin/python" ] || { echo "missing worktree python: $WORKTREE/.venv/bin/python" >&2; exit 1; }
+[ -r "$MODEL" ] || { echo "missing model pack: $MODEL" >&2; exit 1; }
+[ -r "$PROFILE" ] || { echo "missing expert profile: $PROFILE" >&2; exit 1; }
 
 ADA_LINE=$(nvidia-smi --query-gpu=index,name --format=csv,noheader 2>/dev/null | grep 'NVIDIA RTX 3500 Ada' | head -1 || true)
 ADA_IDX=$(printf '%s' "$ADA_LINE" | sed 's/,.*//' | tr -d ' ')
@@ -67,7 +74,7 @@ exec "$WORKTREE/.venv/bin/python" -m serve.server \
   --model "$MODEL" \
   --expert-profile "$PROFILE" \
   --host 127.0.0.1 --port 30031 --gpu 0 --allowed-host host.containers.internal \
-  --kv k8v4 --kv-resident 0 \
+  --kv "$BASALT_ADA_KV" --kv-resident 0 \
   --expert-cache auto --pool-workers 8 \
   --adapt-swaps 96 --peer-adapt-swaps 0 --prefill-cpu-share 0 \
   --vram-reserve-mib 128 --ram-reserve-mib 2048 \

@@ -8,6 +8,13 @@ Pennyroyal-Kaltstarts, Tuning-Runden) stehen im `CHANGELOG.md` und im
 Git-Verlauf: `git show HEAD:docs/status.md`. Fortsetzungsanker ist
 `docs/HANDOFF.md`.
 
+## Basalt Swift Qwen4 (2026-12-13)
+
+- P16 Ada uses Swift NVFP4 on port 30031 with direct PLE, INT8 KV and a 12 GiB resident budget; exact `SWIFT_OK` smoke passed. RAM PLE loaded but the exact smoke timed out, so direct remains the verified arm.
+- HP uses Swift NVFP4 with direct PLE and an exact `SWIFT_OK` smoke pass; RAM PLE also passed exact smoke. Conservative 6960-slot expert cache, 1024 MiB VRAM reserve and 6144 MiB RAM reserve are scripted, and the Piggy12 container is preserved as rollback.
+- DQ8/DQ6_K packs are complete. RTX PRO 6000 work remains gated by an owner-approved GPU window; no window or port 30000/8088 lifecycle action was taken.
+- Evidence and requirements: `docs/basalt-swift-qwen4.md`.
+
 
 ## Ada Forkhead K8V4 (2026-12-12)
 
