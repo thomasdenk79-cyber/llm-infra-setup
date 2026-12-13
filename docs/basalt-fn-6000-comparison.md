@@ -5,7 +5,7 @@
 - Last live audit: 2026-12-13
 - DQ8 and DQ6_K downloads are complete and SHA-verified.
 - Live lane: main Basalt `88036636f79bb2834bf62aa941ae96429da76b3b`, DQ8, port `8088`, direct PLE.
-- Live exact smoke passed with `reasoning_effort=none`: `SWIFT_OK`.
+- Fresh live exact smoke passed with `reasoning_effort=none`: `SWIFT_OK`; prompt 23, decode 4, 536.1 prompt tok/s, 212.8 decode tok/s.
 - Port `30000`, Speedy/SGLang and port `8088` lifecycle state were not changed by this audit.
 - No explicit owner-approved RTX PRO 6000 GPU-window gate was found.
 
@@ -15,7 +15,8 @@
 |---|---|---|---|
 | REQ-DQ-DOWNLOAD | DQ8/DQ6_K are complete and immutable | PASS | DQ8 SHA-256 `c96e8...`; DQ6_K SHA-256 `177f9b...` |
 | REQ-STABLE-MAIN | Stable and main Basalt builds are audited | PASS | Stable `fc721dec25ad`; main `88036636f79b` |
-| REQ-CTEST | CPU/build gates are run on candidate binaries | PASS | Stable 139/142, main 139/141; main/DQ candidate targeted subset 10/10 |
+| REQ-CTEST | CPU/build gates are run on candidate binaries | PASS | Fresh stable 139/142 and main 139/141 full CPU-label runs; fresh stable/main NVFP4-MTP-KV-PLE target subsets 10/10 each |
+| REQ-P3-HARDENING | Lossless and launcher hardening are tested | PASS | P3 `test_basalt_hardening.py`: 24/24 passed |
 | REQ-LIVE-DQ8 | DQ8 exact smoke passes on live main lane | PASS | HTTP 200, exact `SWIFT_OK`, direct PLE |
 | REQ-LIVE-DQ6 | DQ6_K exact smoke passes on main lane | PASS | Direct PLE, exact `basalt-smoke-ok` smoke in the 064812 run |
 | REQ-NO-SPEEDY | No Speedy/SGLang or port 30000 lifecycle change | PASS | No owner gate and no change |
@@ -37,7 +38,7 @@ No `.part`, `.incomplete`, or `.tmp` file remains under the model directory.
 | Stable | `fc721dec25adfb0ea7fb1dcbc2bd05c6508599af` | `86b284899c611fa17d55602d04459837e8d280e7bf80ca112c45b62154719de6` | Release, SM120 |
 | Main/live | `88036636f79bb2834bf62aa941ae96429da76b3b` | `5fbe2542019dba144772341417c4110544bb7355d24ca15dda1fbe745c113276` | Release, SM120 |
 
-Main improved the stable CPU gate from 139/142 to 139/141: it removes the stable-only `platform_cpu_test` failure. Both retain the PDL allowlist finding (`pdl_order`) and the host/no-CUDA GPU-select environment finding. The isolated NVFP4/MTP/KV/PLE subset passed 10/10 on live main `88036636f79b` and 10/10 on all six audited main build dirs.
+Main improved the stable CPU gate from 139/142 to 139/141: it removes the stable-only `platform_cpu_test` failure. Both retain the PDL allowlist finding (`pdl_order`) and the host/no-CUDA GPU-select environment finding. The fresh isolated NVFP4/MTP/KV/PLE subset passed 10/10 on both stable `fc721dec25ad` and main `88036636f79b`; P3 launcher hardening passed 24/24. Full stable/main CPU-label runs were saved under `/srv/llm-cache/basalt-fn/ctest-cpu-*-fresh-20261213.log`.
 
 ## Lossless precision evidence
 
