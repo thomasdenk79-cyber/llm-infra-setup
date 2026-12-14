@@ -28,4 +28,6 @@ exec "$WORKTREE/.venv/bin/python" -m serve.server \
   --port 30031 \
   --gpu 0 \
   --max-running 2 \
-  --allowed-host host.containers.internal
+  --allowed-host host.containers.internal \
+  --allowed-host p16.local \
+  --allowed-host p16-wsl.local
