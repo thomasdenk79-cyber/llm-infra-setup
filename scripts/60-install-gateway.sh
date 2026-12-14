@@ -38,7 +38,7 @@ secrets_file="${LLM_INFRA_SECRETS_DIR:-${HOME}/.config/llm-infra}/gateway.env"
 : "${BONSAI_BASE_URL:=http://bonsai.unreachable.invalid:8082/v1}"
 : "${BONSAI_API_KEY:=sk-local-bonsai}"
 : "${FLASH_NEXT_API_KEY:=sk-local-vllm}"
-: "${HP_QWEN4_API_BASE:=http://hp.local:8080/v1}"
+: "${HP_QWEN4_API_BASE:=http://hp.local:8088/v1}"
 : "${HP_QWEN4_API_KEY:=sk-local-hp-qwen4}"
 : "${BONSAI_BASE_URL:=http://bonsai:8082/v1}"
 # Health-/Readiness-Endpunkte der beiden qwen4-auto-Basalte. Die HA-Callback-
@@ -46,8 +46,8 @@ secrets_file="${LLM_INFRA_SECRETS_DIR:-${HOME}/.config/llm-infra}/gateway.env"
 # einen Ausfall zu bestaetigen (2 negative Probes) bzw. Recovery zu erkennen
 # (2 positive Probes). Keine Geheimnisse; aus Container-Sicht die gleichen
 # Hosts wie die api_base der jeweiligen Deployment-Eintraege.
-: "${QWEN4_AUTO_HP_HEALTH_URL:=http://192.168.0.93:8080/health}"
-: "${QWEN4_AUTO_ADA_HEALTH_URL:=http://host.containers.internal:30032/health}"
+: "${QWEN4_AUTO_HP_HEALTH_URL:=http://hp.local:8088/health}"
+: "${QWEN4_AUTO_ADA_HEALTH_URL:=http://p16.local:30032/health}"
 
 unit_file="${UNIT_DIR}/litellm.container"
 
@@ -155,7 +155,7 @@ model_list:
       max_output_tokens: 8192
     litellm_params:
       model: openai/Qwen4-35B-A3B
-      api_base: http://192.168.0.93:8080/v1
+      api_base: http://hp.local:8088/v1
       api_key: sk-local-hp-qwen4
       num_retries: 0
       max_retries: 0
@@ -167,7 +167,7 @@ model_list:
       max_output_tokens: 8192
     litellm_params:
       model: openai/Qwen4-35B-A3B UD-Q5_K_M
-      api_base: http://host.containers.internal:30032/v1
+      api_base: http://p16.local:30032/v1
       api_key: sk-local-p16-qwen4
       num_retries: 0
       max_retries: 0
@@ -195,7 +195,7 @@ model_list:
       max_output_tokens: 8192
     litellm_params:
       model: openai/Qwen4-35B-A3B
-      api_base: http://192.168.0.93:8080/v1
+      api_base: http://hp.local:8088/v1
       api_key: sk-local-hp-qwen4
       order: 1
       cooldown_time: 0
@@ -209,7 +209,7 @@ model_list:
       max_output_tokens: 8192
     litellm_params:
       model: openai/Qwen4-35B-A3B UD-Q5_K_M
-      api_base: http://host.containers.internal:30032/v1
+      api_base: http://p16.local:30032/v1
       api_key: sk-local-p16-qwen4
       order: 2
       cooldown_time: 0
@@ -226,7 +226,7 @@ model_list:
       max_output_tokens: 8192
     litellm_params:
       model: openai/Qwen4-35B-A3B
-      api_base: http://192.168.0.93:8080/v1
+      api_base: http://hp.local:8088/v1
       api_key: sk-local-hp-qwen4
       num_retries: 0
       max_retries: 0
@@ -414,13 +414,13 @@ model_list:
 
 mcp_servers:
   local_ai:
-    url: http://host.containers.internal:18091/mcp/
+    url: http://p16.local:18091/mcp/
     transport: http
     allow_all_keys: true
     available_on_public_internet: false
     timeout: 60
   knowledge:
-    url: http://host.containers.internal:18092/mcp/
+    url: http://p16.local:18092/mcp/
     transport: http
     allow_all_keys: true
     delegate_auth_to_upstream: true
