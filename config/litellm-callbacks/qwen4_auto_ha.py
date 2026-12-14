@@ -152,6 +152,13 @@ RECOVERY_POSITIVES = 2
 HEALTH_FRESH_S = 20.0
 DOWN_RECHECK_S = 10.0
 
+# Slot-aware Auswahl fuer NEUE Sessions. Bestehende Session-Pins werden nie
+# aufgrund von Last verschoben; nur ein bestaetigter Health-Ausfall darf den
+# Pin auf das Ersatz-Deployment legen (R13/R09-R11).
+DEFAULT_HP_CAPACITY = 4
+DEFAULT_ADA_CAPACITY = 2
+LOAD_TIMEOUT_S = 1.5
+
 DEFAULT_PIN_TTL_S = 604800  # 7 Tage, wie deployment_affinity_ttl_seconds im Auftrag
 
 _GENERATED_SESSION_FLAG = "litellm_session_id_generated"
@@ -179,6 +186,22 @@ def _health_url(dep_id: str) -> str | None:
     if dep_id == ADA_ID:
         return os.environ.get("QWEN4_AUTO_ADA_HEALTH_URL") or None
     return None
+
+
+def _metrics_url(dep_id: str) -> str | None:
+    if dep_id == HP_ID:
+        return os.environ.get("QWEN4_AUTO_HP_METRICS_URL") or None
+    if dep_id == ADA_ID:
+        return os.environ.get("QWEN4_AUTO_ADA_METRICS_URL") or None
+    return None
+
+
+def _capacity(dep_id: str) -> int:
+    if dep_id == HP_ID:
+        return max(1, _env_int("QWEN4_AUTO_HP_CAPACITY", DEFAULT_HP_CAPACITY))
+    if dep_id == ADA_ID:
+        return max(1, _env_int("QWEN4_AUTO_ADA_CAPACITY", DEFAULT_ADA_CAPACITY))
+    return 1
 
 
 def _hash_user_key(user_key: str) -> str:
@@ -420,6 +443,51 @@ class RedisState:
 
 
 STATE = RedisState()
+
+
+# ---------------------------------------------------------------------------
+# Slot-/Queue-Load fuer NEUE Session-Claims.
+#
+# Bestehende Pins werden in _decide() nie wegen Load verschoben. Dieses Modul
+# liest nur Live-Slots/Queue einer freien Engine fuer die frische Auswahl.
+# Fehler werden konservativ ignoriert; dann gilt weiterhin HP-First.
+# ---------------------------------------------------------------------------
+
+
+class LoadStore:
+    def __init__(self) -> None:
+        self._http: Any = None
+
+    async def _client(self) -> Any:
+        if self._http is None:
+            import httpx
+            self._http = httpx.AsyncClient(timeout=LOAD_TIMEOUT_S)
+        return self._http
+
+    async def snapshot(self, dep_id: str) -> dict[str, int | bool]:
+        url = _metrics_url(dep_id)
+        if not url:
+            return {"known": False, "active": 0, "queued": 0, "capacity": _capacity(dep_id)}
+        try:
+            client = await self._client()
+            response = await client.get(url)
+            if response.status_code != 200:
+                return {"known": False, "active": 0, "queued": 0, "capacity": _capacity(dep_id)}
+            data = response.json()
+            live = data.get("live") or {}
+            slots = live.get("slots") or {}
+            active = int(slots.get("active", live.get("running", 0) or 0))
+            queued = int(slots.get("queue_depth", live.get("queued", 0) or 0))
+            if queued == 0 and isinstance(live.get("queue"), list):
+                queued = len(live.get("queue") or [])
+            engine = data.get("engine") or {}
+            capacity = int(slots.get("total", engine.get("batch_slots", 0) or 0) or _capacity(dep_id))
+            return {"known": True, "active": max(0, active), "queued": max(0, queued), "capacity": max(1, capacity)}
+        except Exception:
+            return {"known": False, "active": 0, "queued": 0, "capacity": _capacity(dep_id)}
+
+
+LOAD = LoadStore()
 
 
 # ---------------------------------------------------------------------------
@@ -790,18 +858,38 @@ class Qwen4AutoHA(CustomLogger):
         return await self._decide(by_id, pin_key)
 
     async def _pick_fresh(self, by_id: dict[str, dict]) -> str | None:
-        """HP-First-Wahl ohne Pin (neue Sessions, anonyme Anfragen).
+        """Slot-/Queue-aware Wahl fuer neue Sessions, HP-First bei Ungewissheit.
 
-        HP zuerst; Ada NUR wenn HP als nicht verfügbar befunden wird
-        (is_available verifiziert bei Bedarf direkt). Keine Round-Robin-,
-        Latenz-, Last- oder Token-basierte Verteilung (AUFTRAGSANWEISUNG s.1).
+        Bestehende Pins werden in _decide() nie auf Grundlage von Last verschoben.
+        Neue Sessions waehlen die niedrigste Auslastung relativ zur Engine-Kapazitaet:
+        HP (4 Slots) und Ada (2 Slots). Bei unbekannten Metriken oder Gleichstand
+        gilt HP-First; bei Live-Metrik-/Queue-Druck wird Ada ohne Pin-Migration
+        mitgenutzt. Native Retries bleiben 0 und max_parallel_requests begrenzt
+        die Deployment-Koncurrency auf die konfigurierten Slots.
         """
+        candidates: list[tuple[str, dict[str, int | bool]]] = []
         for dep_id in (HP_ID, ADA_ID):
             if dep_id not in by_id:
                 continue
             if await HEALTH.is_available(dep_id):
-                return dep_id
-        return None
+                candidates.append((dep_id, await LOAD.snapshot(dep_id)))
+        if not candidates:
+            return None
+
+        known = [item for item in candidates if item[1].get("known")]
+        if not known:
+            return candidates[0][0]
+
+        def score(item: tuple[str, dict[str, int | bool]]) -> tuple[float, int, str]:
+            dep_id, snap = item
+            active = int(snap["active"])
+            queued = int(snap["queued"])
+            capacity = int(snap["capacity"])
+            utilization = (active + queued) / capacity
+            free = max(0, capacity - active - queued)
+            return (utilization, -free, dep_id)
+
+        return min(known, key=score)[0]
 
     async def _decide(self, by_id: dict[str, dict], pin_key: str) -> list:
         ttl = _pin_ttl_s()

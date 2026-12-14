@@ -48,6 +48,10 @@ secrets_file="${LLM_INFRA_SECRETS_DIR:-${HOME}/.config/llm-infra}/gateway.env"
 # Hosts wie die api_base der jeweiligen Deployment-Eintraege.
 : "${QWEN4_AUTO_HP_HEALTH_URL:=http://hp.local:8088/health}"
 : "${QWEN4_AUTO_ADA_HEALTH_URL:=http://host.containers.internal:30032/health}"
+: "${QWEN4_AUTO_HP_METRICS_URL:=http://hp.local:8088/metrics}"
+: "${QWEN4_AUTO_ADA_METRICS_URL:=http://host.containers.internal:30032/metrics}"
+: "${QWEN4_AUTO_HP_CAPACITY:=4}"
+: "${QWEN4_AUTO_ADA_CAPACITY:=2}"
 
 unit_file="${UNIT_DIR}/litellm.container"
 
@@ -64,7 +68,7 @@ fi
 # FLASH_NEXT_* sind keine Geheimnisse (lokale Runtime ohne Authentifizierung),
 # gehoren aber zur selben Datei, damit Container und Clients gleichziehen.
 if [[ -d "$(dirname -- "$secrets_file")" ]]; then
-  for pair in "FLASH_NEXT_API_BASE=${FLASH_NEXT_API_BASE}" "FLASH_NEXT_API_KEY=${FLASH_NEXT_API_KEY}" "BONSAI_BASE_URL=${BONSAI_BASE_URL}" "BONSAI_API_KEY=${BONSAI_API_KEY}" "HP_QWEN4_API_BASE=${HP_QWEN4_API_BASE}" "HP_QWEN4_API_KEY=${HP_QWEN4_API_KEY}" "QWEN4_AUTO_HP_HEALTH_URL=${QWEN4_AUTO_HP_HEALTH_URL}" "QWEN4_AUTO_ADA_HEALTH_URL=${QWEN4_AUTO_ADA_HEALTH_URL}"; do
+  for pair in "FLASH_NEXT_API_BASE=${FLASH_NEXT_API_BASE}" "FLASH_NEXT_API_KEY=${FLASH_NEXT_API_KEY}" "BONSAI_BASE_URL=${BONSAI_BASE_URL}" "BONSAI_API_KEY=${BONSAI_API_KEY}" "HP_QWEN4_API_BASE=${HP_QWEN4_API_BASE}" "HP_QWEN4_API_KEY=${HP_QWEN4_API_KEY}" "QWEN4_AUTO_HP_HEALTH_URL=${QWEN4_AUTO_HP_HEALTH_URL}" "QWEN4_AUTO_ADA_HEALTH_URL=${QWEN4_AUTO_ADA_HEALTH_URL}" "QWEN4_AUTO_HP_METRICS_URL=${QWEN4_AUTO_HP_METRICS_URL}" "QWEN4_AUTO_ADA_METRICS_URL=${QWEN4_AUTO_ADA_METRICS_URL}" "QWEN4_AUTO_HP_CAPACITY=${QWEN4_AUTO_HP_CAPACITY}" "QWEN4_AUTO_ADA_CAPACITY=${QWEN4_AUTO_ADA_CAPACITY}"; do
     key="${pair%%=*}"
     grep -q "^${key}=" "$secrets_file" 2>/dev/null && continue
     printf '%s\n' "$pair" >> "$secrets_file"
@@ -202,6 +206,7 @@ model_list:
       num_retries: 0
       max_retries: 0
       timeout: 600
+      max_parallel_requests: 4
   - model_name: qwen4-auto
     model_info:
       id: qwen4-auto-ada
@@ -216,6 +221,7 @@ model_list:
       num_retries: 0
       max_retries: 0
       timeout: 600
+      max_parallel_requests: 2
 
   # Diagnostische Direktroute auf HP, unabhaengig von qwen4-auto (kein
   # Failover, kein Pinning). Fuer Messungen/Verifikation, dass HP direkt und

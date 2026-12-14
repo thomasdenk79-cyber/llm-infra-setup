@@ -27,7 +27,9 @@ exec "$WORKTREE/.venv/bin/python" -m serve.server \
   --host 127.0.0.1 \
   --port 30031 \
   --gpu 0 \
+  --max-context 262144 \
   --max-running 2 \
+  --kv-pool on \
   --allowed-host host.containers.internal \
   --allowed-host p16.local \
   --allowed-host p16-wsl.local
