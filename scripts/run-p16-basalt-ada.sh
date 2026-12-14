@@ -4,9 +4,14 @@ set -Eeuo pipefail
 # shellcheck disable=SC2034
 RELEASE_TAG=v0.7.2-ada.4-forkhead-k8v4-20261212
 RELEASE_DIR=/srv/llm-tools/basalt-ada-forkhead-k8v4-release-20261212
-WORKTREE=/srv/community-repos/basalt-ada-forkhead-k8v4-release-20261212
-BINARY="$RELEASE_DIR/bin/basalt"
-MODEL=${BASALT_ADA_MODEL:-/srv/llm-models/Qwen4-35B-A3B-GGUF-basalt/Qwen4-35B-A3B-UD-Q5_K_M.basalt}
+if [ -x "$RELEASE_DIR/bin/basalt" ]; then
+  WORKTREE=/srv/community-repos/basalt-ada-forkhead-k8v4-release-20261212
+  BINARY="$RELEASE_DIR/bin/basalt"
+else
+  WORKTREE=/srv/community-repos/basalt-ada-latest
+  BINARY="$WORKTREE/bin/basalt"
+fi
+MODEL=${BASALT_ADA_MODEL:-/srv/llm-models/Qwen4-35B-A3B-GGUF-basalt/Qwen4-35B-A3B-UD-Q5_K_M.basalt.partial}
 PROFILE=${BASALT_ADA_PROFILE:-/srv/llm-models/Qwen4-35B-A3B-Basalt/profile/qwen4exp-40x256.prof}
 
 # Measurement-window memory profile. The defaults preserve the production
