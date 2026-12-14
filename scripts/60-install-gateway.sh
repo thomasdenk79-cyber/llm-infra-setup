@@ -47,7 +47,7 @@ secrets_file="${LLM_INFRA_SECRETS_DIR:-${HOME}/.config/llm-infra}/gateway.env"
 # (2 positive Probes). Keine Geheimnisse; aus Container-Sicht die gleichen
 # Hosts wie die api_base der jeweiligen Deployment-Eintraege.
 : "${QWEN4_AUTO_HP_HEALTH_URL:=http://hp.local:8088/health}"
-: "${QWEN4_AUTO_ADA_HEALTH_URL:=http://p16.local:30032/health}"
+: "${QWEN4_AUTO_ADA_HEALTH_URL:=http://host.containers.internal:30032/health}"
 
 unit_file="${UNIT_DIR}/litellm.container"
 
@@ -166,8 +166,8 @@ model_list:
       max_input_tokens: 262144
       max_output_tokens: 8192
     litellm_params:
-      model: openai/Qwen4-35B-A3B UD-Q5_K_M
-      api_base: http://p16.local:30032/v1
+      model: openai/qwen4-ada
+      api_base: http://host.containers.internal:30032/v1
       api_key: sk-local-p16-qwen4
       num_retries: 0
       max_retries: 0
@@ -208,8 +208,8 @@ model_list:
       max_input_tokens: 262144
       max_output_tokens: 8192
     litellm_params:
-      model: openai/Qwen4-35B-A3B UD-Q5_K_M
-      api_base: http://p16.local:30032/v1
+      model: openai/qwen4-ada
+      api_base: http://host.containers.internal:30032/v1
       api_key: sk-local-p16-qwen4
       order: 2
       cooldown_time: 0

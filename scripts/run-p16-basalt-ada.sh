@@ -27,4 +27,5 @@ exec "$WORKTREE/.venv/bin/python" -m serve.server \
   --host 127.0.0.1 \
   --port 30031 \
   --gpu 0 \
-  --max-running 2
+  --max-running 2 \
+  --allowed-host host.containers.internal

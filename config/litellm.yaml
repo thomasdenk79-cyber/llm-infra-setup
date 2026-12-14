@@ -35,8 +35,8 @@ model_list:
       max_input_tokens: 262144
       max_output_tokens: 8192
     litellm_params:
-      model: openai/Qwen4-35B-A3B UD-Q5_K_M
-      api_base: http://p16.local:30032/v1
+      model: openai/qwen4-ada
+      api_base: http://host.containers.internal:30032/v1
       api_key: sk-local-p16-qwen4
       num_retries: 0
       max_retries: 0
@@ -77,8 +77,8 @@ model_list:
       max_input_tokens: 262144
       max_output_tokens: 8192
     litellm_params:
-      model: openai/Qwen4-35B-A3B UD-Q5_K_M
-      api_base: http://p16.local:30032/v1
+      model: openai/qwen4-ada
+      api_base: http://host.containers.internal:30032/v1
       api_key: sk-local-p16-qwen4
       order: 2
       cooldown_time: 0

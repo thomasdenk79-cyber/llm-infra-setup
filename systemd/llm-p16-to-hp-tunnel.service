@@ -1,11 +1,11 @@
 [Unit]
-Description=P16 reverse tunnel to HP LiteLLM and Ada forwarder
+Description=P16 reverse tunnel to HP LiteLLM, Ada forwarder, and WSL SSH
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Environment=AUTOSSH_GATETIME=0
-ExecStart=/usr/bin/autossh -M 0 -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -i %h/.ssh/id_rsa_cachyos_2023 -p 22 z000g9hu@hp.local -R 127.0.0.1:30032:127.0.0.1:30032 -R 127.0.0.1:4001:127.0.0.1:4000
+ExecStart=/usr/bin/autossh -M 0 -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -i %h/.ssh/id_rsa_cachyos_2023 -p 22 z000g9hu@hp.local -R 127.0.0.1:22022:127.0.0.1:22022 -R 127.0.0.1:30032:127.0.0.1:30032 -R 127.0.0.1:4001:127.0.0.1:4000
 Restart=always
 RestartSec=5
 
