@@ -1,4 +1,4 @@
-Zuletzt gesichert: 2026-12-13T00:37:03+01:00 durch `scripts/session-checkpoint.sh`
+Zuletzt gesichert: 2026-12-14T16:27:51+01:00 durch `scripts/session-checkpoint.sh`
 
 # Arbeitsstand und Uebergabe (2026-11-17)
 
@@ -649,3 +649,11 @@ Doku: Alloy no-such-container selbstheilend, gemessenes Retry-Fenster
 ## Notiz 2026-12-12T23:16:22+01:00
 
 qwen4-auto HA live + monitoring-updates sichern (Hub-Setup Phase)
+
+## Notiz 2026-12-14T16:27:25+01:00
+
+P16
+
+## Notiz 2026-12-14T16:27:51+01:00
+
+P16
