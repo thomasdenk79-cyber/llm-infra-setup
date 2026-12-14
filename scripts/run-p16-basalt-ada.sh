@@ -11,14 +11,14 @@ else
   WORKTREE=/srv/community-repos/basalt-ada-latest
   BINARY="$WORKTREE/bin/basalt"
 fi
-MODEL=${BASALT_ADA_MODEL:-/srv/llm-models/Qwen4-35B-A3B-GGUF-basalt/Qwen4-35B-A3B-UD-Q5_K_M.basalt.partial}
+MODEL=/home/z000g9hu/models/swift-qwen4-official/ukisai_Swift-Qwen4-35B-A3B-NVFP4.basalt
 PROFILE=${BASALT_ADA_PROFILE:-/srv/llm-models/Qwen4-35B-A3B-Basalt/profile/qwen4exp-40x256.prof}
 
 # Measurement-window memory profile. The defaults preserve the production
 # placement; the low-memory override only changes host-RAM placement, not the
 # model, KV format, GPU, port or API.
-BASALT_ADA_PLE_IO=${BASALT_ADA_PLE_IO:-ram}
-BASALT_ADA_KV=${BASALT_ADA_KV:-k8v4}
+BASALT_ADA_PLE_IO=direct
+BASALT_ADA_KV=int8
 BASALT_ADA_RESIDENT_BUDGET_GIB=${BASALT_ADA_RESIDENT_BUDGET_GIB:-12}
 BASALT_ADA_CHECKPOINT_POOL_MIB=${BASALT_ADA_CHECKPOINT_POOL_MIB:-1024}
 BASALT_ADA_PROMPT_CACHE=${BASALT_ADA_PROMPT_CACHE:-4}
