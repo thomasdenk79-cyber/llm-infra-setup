@@ -1,4 +1,4 @@
-Zuletzt gesichert: 2026-12-14T18:24:23+01:00 durch `scripts/session-checkpoint.sh`
+Zuletzt gesichert: 2026-12-14T20:30:08+01:00 durch `scripts/session-checkpoint.sh`
 
 # Arbeitsstand und Uebergabe (2026-11-17)
 
@@ -705,3 +705,7 @@ Ada: allowed-host + litellm ada-route via host.containers.internal + hugepages-F
 ## Notiz 2026-12-14T18:24:23+01:00
 
 UFW-Loopback-Blocker behoben; Ada-Routen P16+HP verifiziert
+
+## Notiz 2026-12-14T20:30:08+01:00
+
+UFW-Policy-Reaktivierung: Loopback-Vorsorge-Regeln + Tunnel verifiziert
