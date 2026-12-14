@@ -1,4 +1,4 @@
-Zuletzt gesichert: 2026-12-14T16:46:09+01:00 durch `scripts/session-checkpoint.sh`
+Zuletzt gesichert: 2026-12-14T17:27:51+01:00 durch `scripts/session-checkpoint.sh`
 
 # Arbeitsstand und Uebergabe (2026-11-17)
 
@@ -685,3 +685,7 @@ P16
 ## Notiz 2026-12-14T16:46:09+01:00
 
 LiteLLM
+
+## Notiz 2026-12-14T17:27:51+01:00
+
+P16
