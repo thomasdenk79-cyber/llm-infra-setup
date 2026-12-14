@@ -65,7 +65,9 @@ fi
 [ -r "$MODEL" ] || { echo "missing model pack: $MODEL" >&2; exit 1; }
 [ -r "$PROFILE" ] || { echo "missing expert profile: $PROFILE" >&2; exit 1; }
 
-ADA_LINE=$(nvidia-smi --query-gpu=index,name --format=csv,noheader 2>/dev/null | grep 'NVIDIA RTX 3500 Ada' | head -1 || true)
+NVSMI=${NVSMI:-$(command -v nvidia-smi || true)}
+[ -x "$NVSMI" ] || NVSMI=/usr/lib/wsl/lib/nvidia-smi
+ADA_LINE=$("$NVSMI" --query-gpu=index,name --format=csv,noheader 2>/dev/null | grep 'NVIDIA RTX 3500 Ada' | head -1 || true)
 ADA_IDX=$(printf '%s' "$ADA_LINE" | sed 's/,.*//' | tr -d ' ')
 [ "$ADA_IDX" = "0" ] || { echo "Refused: Ada GPU index is '${ADA_IDX:-missing}', expected 0" >&2; exit 1; }
 
