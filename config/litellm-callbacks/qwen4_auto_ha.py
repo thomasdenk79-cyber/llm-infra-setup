@@ -878,36 +878,20 @@ class Qwen4AutoHA(CustomLogger):
         return await self._decide(by_id, pin_key)
 
     async def _pick_fresh(self, by_id: dict[str, dict]) -> str | None:
-        """Neue Sessions: atomare 6er-Runde (4 HP / 2 Ada), Slots beachten.
+        """Neue Sessions: feste atomare 6er-Runde (4 HP / 2 Ada).
 
-        Bestehende Sessions werden in _decide() nie wegen Last verschoben. Nur
-        neue Claims nutzen die Runde; wenn das gewuenschte Deployment voll ist,
-        pruefen wir das andere, das noch einen freien Slot hat.
+        Keine Live-Metrik-Migration laufender oder gepinnter Sessions. Wenn das
+        Runde-Deployment laut Health down ist, wird einmal zum Ersatz genommen;
+        jeder Pin bleibt danach stabil und wird nur bei bestaetigtem Ausfall
+        repinnt. LiteLLM begrenzt in-flight Requests pro Deployment auf 4/2.
         """
         round_value = await STATE.incr(NEW_ROUND_KEY)
         preferred = FRESH_ROUND[(round_value - 1) % len(FRESH_ROUND)]
         alternate = ADA_ID if preferred == HP_ID else HP_ID
 
-        async def usable(dep_id: str, fallback: bool = False) -> bool:
-            if dep_id not in by_id:
-                return False
-            if not await HEALTH.is_available(dep_id):
-                return False
-            snap = await LOAD.snapshot(dep_id)
-            if not snap.get("known"):
-                # Ohne Live-Metrik konservativ nur HP-First-Reserve verwenden;
-                # Ada wird nur mit bekannter freier Kapazitaet gewaehtt.
-                if dep_id == ADA_ID:
-                    return fallback
-                return True
-            capacity = int(snap["capacity"])
-            active = int(snap["active"])
-            queued = int(snap["queued"])
-            return capacity - active - queued > 0
-
-        if await usable(preferred):
+        if preferred in by_id and await HEALTH.is_available(preferred):
             return preferred
-        if await usable(alternate, fallback=True):
+        if alternate in by_id and await HEALTH.is_available(alternate):
             return alternate
         return None
 

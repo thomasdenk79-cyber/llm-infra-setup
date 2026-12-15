@@ -41,11 +41,12 @@ class Qwen4AutoRoutingTests(unittest.IsolatedAsyncioTestCase):
         return ctx.mod._decode_pin(raw)
 
     # -- R01 ----------------------------------------------------------------
-    async def test_r01_five_new_sessions_all_hp(self):
+    async def test_r01_five_new_sessions_round_4hp_2ada(self):
         ctx = self.ctx()
-        for i in range(5):
+        expected = (HP_ID, ADA_ID, HP_ID, HP_ID, ADA_ID)
+        for i, want in enumerate(expected):
             dep = await ctx.route(session_id=f"sess-{i}")
-            self.assertEqual(dep, HP_ID, f"Session {i} musste auf HP landen")
+            self.assertEqual(dep, want, f"Session {i} musste in der 4/2-Runde landen")
 
     # -- R02 ----------------------------------------------------------------
     async def test_r02_same_session_stable_pin_across_turns(self):
@@ -122,8 +123,8 @@ class Qwen4AutoRoutingTests(unittest.IsolatedAsyncioTestCase):
         ctx.clock.advance(100)  # allow den HP-down-Befund altern zu lassen
         # Session A bleibt auf Ada (keine automatische Rueckmigration).
         self.assertEqual(await ctx.route(session_id="A"), ADA_ID)
-        # Neue Session B geht auf HP (HP-First, wieder gesund).
-        self.assertEqual(await ctx.route(session_id="B"), HP_ID)
+        # Neue Session B nutzt die naechste Runde (Ada im 4/2-Zyklus).
+        self.assertEqual(await ctx.route(session_id="B"), ADA_ID)
 
     # -- R07 ----------------------------------------------------------------
     async def test_r07_ada_pinned_failover_to_hp_stays(self):
@@ -259,9 +260,9 @@ class Qwen4AutoRoutingTests(unittest.IsolatedAsyncioTestCase):
             # Aktiver Turn verlaengert den TTL (Reset auf jetzt+10).
             ctx.clock.advance(5)  # jetzt 10s seit Claim, aber Turn war bei 5s
             self.assertEqual(await ctx.route(session_id="ttl"), HP_ID)
-            # Ohne weitere Turns: nach Ablauf gibt es eine neue HP-First-Wahl.
+            # Ohne weitere Turns: nach Ablauf wird eine neue Runde-Wahl verwendet.
             ctx.clock.advance(11)
-            self.assertEqual(await ctx.route(session_id="ttl"), HP_ID)
+            self.assertEqual(await ctx.route(session_id="ttl"), ADA_ID)
             p = await self.pin(ctx, "ttl")
             self.assertIsNotNone(p)
         finally:
