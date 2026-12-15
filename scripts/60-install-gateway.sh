@@ -206,7 +206,6 @@ model_list:
       num_retries: 0
       max_retries: 0
       timeout: 600
-      max_parallel_requests: 4
   - model_name: qwen4-auto
     model_info:
       id: qwen4-auto-ada
@@ -221,7 +220,6 @@ model_list:
       num_retries: 0
       max_retries: 0
       timeout: 600
-      max_parallel_requests: 2
 
   # Diagnostische Direktroute auf HP, unabhaengig von qwen4-auto (kein
   # Failover, kein Pinning). Fuer Messungen/Verifikation, dass HP direkt und
