@@ -146,6 +146,16 @@ class FakeRedisState:
         self._strings[key] = (value, expires_at)
         return True
 
+    async def incr(self, key: str) -> int:
+        existing = self._get_string(key)
+        try:
+            value = int(existing) + 1 if existing is not None else 1
+        except (TypeError, ValueError):
+            value = 1
+        expires_at = None
+        self._strings[key] = (str(value), expires_at)
+        return value
+
     async def delete(self, key: str) -> None:
         self._strings.pop(key, None)
         self._hashes.pop(key, None)

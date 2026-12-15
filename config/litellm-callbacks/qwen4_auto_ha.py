@@ -137,6 +137,8 @@ ADA_ORDER = 2
 
 PIN_KEY_PREFIX = "qwen4_auto:pin:v1"
 HEALTH_KEY_PREFIX = "qwen4_auto:health:v1"
+NEW_ROUND_KEY = "qwen4_auto:new_round:v1"
+FRESH_ROUND = (HP_ID, ADA_ID, HP_ID, HP_ID, ADA_ID, HP_ID)
 
 # Richtwerte aus AUFTRAGSANWEISUNG.md section 3 (Health): 2 negative Probes im
 # Abstand ~2-5 s, Recovery nach 2 positiven Probes.
@@ -320,6 +322,15 @@ class _LocalStore:
         self._data[key] = (value, expires_at)
         return True
 
+    def incr(self, key: str) -> int:
+        existing = self.get(key)
+        try:
+            value = int(existing) + 1 if existing is not None else 1
+        except (TypeError, ValueError):
+            value = 1
+        self._data[key] = (str(value), None)
+        return value
+
     def delete(self, key: str) -> None:
         self._data.pop(key, None)
 
@@ -392,6 +403,15 @@ class RedisState:
             except Exception as exc:  # noqa: BLE001
                 self._mark_degraded(str(exc))
         return self._local.set(key, value, ttl_s=ttl_s, nx=nx)
+
+    async def incr(self, key: str) -> int:
+        client = await self._safe_client()
+        if client is not None:
+            try:
+                return int(await client.incr(key))
+            except Exception as exc:  # noqa: BLE001
+                self._mark_degraded(str(exc))
+        return self._local.incr(key)
 
     async def delete(self, key: str) -> None:
         client = await self._safe_client()
@@ -858,38 +878,38 @@ class Qwen4AutoHA(CustomLogger):
         return await self._decide(by_id, pin_key)
 
     async def _pick_fresh(self, by_id: dict[str, dict]) -> str | None:
-        """Slot-/Queue-aware Wahl fuer neue Sessions, HP-First bei Ungewissheit.
+        """Neue Sessions: atomare 6er-Runde (4 HP / 2 Ada), Slots beachten.
 
-        Bestehende Pins werden in _decide() nie auf Grundlage von Last verschoben.
-        Neue Sessions waehlen die niedrigste Auslastung relativ zur Engine-Kapazitaet:
-        HP (4 Slots) und Ada (2 Slots). Bei unbekannten Metriken oder Gleichstand
-        gilt HP-First; bei Live-Metrik-/Queue-Druck wird Ada ohne Pin-Migration
-        mitgenutzt. Native Retries bleiben 0 und max_parallel_requests begrenzt
-        die Deployment-Koncurrency auf die konfigurierten Slots.
+        Bestehende Sessions werden in _decide() nie wegen Last verschoben. Nur
+        neue Claims nutzen die Runde; wenn das gewuenschte Deployment voll ist,
+        pruefen wir das andere, das noch einen freien Slot hat.
         """
-        candidates: list[tuple[str, dict[str, int | bool]]] = []
-        for dep_id in (HP_ID, ADA_ID):
+        round_value = await STATE.incr(NEW_ROUND_KEY)
+        preferred = FRESH_ROUND[(round_value - 1) % len(FRESH_ROUND)]
+        alternate = ADA_ID if preferred == HP_ID else HP_ID
+
+        async def usable(dep_id: str, fallback: bool = False) -> bool:
             if dep_id not in by_id:
-                continue
-            if await HEALTH.is_available(dep_id):
-                candidates.append((dep_id, await LOAD.snapshot(dep_id)))
-        if not candidates:
-            return None
-
-        known = [item for item in candidates if item[1].get("known")]
-        if not known:
-            return candidates[0][0]
-
-        def score(item: tuple[str, dict[str, int | bool]]) -> tuple[float, int, str]:
-            dep_id, snap = item
+                return False
+            if not await HEALTH.is_available(dep_id):
+                return False
+            snap = await LOAD.snapshot(dep_id)
+            if not snap.get("known"):
+                # Ohne Live-Metrik konservativ nur HP-First-Reserve verwenden;
+                # Ada wird nur mit bekannter freier Kapazitaet gewaehtt.
+                if dep_id == ADA_ID:
+                    return fallback
+                return True
+            capacity = int(snap["capacity"])
             active = int(snap["active"])
             queued = int(snap["queued"])
-            capacity = int(snap["capacity"])
-            utilization = (active + queued) / capacity
-            free = max(0, capacity - active - queued)
-            return (utilization, -free, dep_id)
+            return capacity - active - queued > 0
 
-        return min(known, key=score)[0]
+        if await usable(preferred):
+            return preferred
+        if await usable(alternate, fallback=True):
+            return alternate
+        return None
 
     async def _decide(self, by_id: dict[str, dict], pin_key: str) -> list:
         ttl = _pin_ttl_s()
