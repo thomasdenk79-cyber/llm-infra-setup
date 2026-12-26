@@ -1,4 +1,4 @@
-Zuletzt gesichert: 2026-12-26T19:16:32+01:00 durch `scripts/session-checkpoint.sh`
+Zuletzt gesichert: 2026-12-26T19:21:38+01:00 durch `scripts/session-checkpoint.sh`
 
 # Arbeitsstand und Uebergabe (2026-11-17)
 
@@ -725,3 +725,7 @@ Add complete Python dependencies and a 16 GiB host RAM start guard for P16 STQ A
 ## Notiz 2026-12-26T19:16:32+01:00
 
 Count reclaimable ZFS ARC in the P16 STQ host-memory start guard.
+
+## Notiz 2026-12-26T19:21:38+01:00
+
+Record the live P16 STQ API smoke and the constrained SSD expert placement.
