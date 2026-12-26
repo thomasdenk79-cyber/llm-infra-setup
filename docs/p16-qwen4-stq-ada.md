@@ -17,7 +17,7 @@
 - Install/check: `scripts/install-p16-qwen4-stq-ada.sh --install-only|--apply|--check`.
 - Stop: `scripts/install-p16-qwen4-stq-ada.sh --stop`.
 - Current launch reserves GPU 0 for this model, uses INT8 KV and `kv-pool=auto`, and allows one running request to fit the 12 GiB Ada conservatively.
-- Start requires 16 GiB `MemAvailable`, based on the measured PLE and expert RAM placement. `--install-only` lays down the disabled unit when another workload currently holds host memory.
+- Start requires a 16 GiB host-memory budget, adding reclaimable ZFS ARC above its configured minimum to `MemAvailable`. This reflects the measured PLE and expert RAM placement without treating warm model-file cache as pinned use. `--install-only` lays down the disabled unit when another workload currently holds host memory.
 
 ## Measurement boundary
 

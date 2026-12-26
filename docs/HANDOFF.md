@@ -1,4 +1,4 @@
-Zuletzt gesichert: 2026-12-26T18:57:41+01:00 durch `scripts/session-checkpoint.sh`
+Zuletzt gesichert: 2026-12-26T19:16:32+01:00 durch `scripts/session-checkpoint.sh`
 
 # Arbeitsstand und Uebergabe (2026-11-17)
 
@@ -721,3 +721,7 @@ Add the P16 Qwen4 STQ 2.000-bpw Ada service package and evidence notes.
 ## Notiz 2026-12-26T18:57:41+01:00
 
 Add complete Python dependencies and a 16 GiB host RAM start guard for P16 STQ Ada.
+
+## Notiz 2026-12-26T19:16:32+01:00
+
+Count reclaimable ZFS ARC in the P16 STQ host-memory start guard.

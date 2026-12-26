@@ -13,10 +13,15 @@ PYTHON="$RELEASE/.venv/bin/python"
 GPU_LINE=$(nvidia-smi --query-gpu=index,name --format=csv,noheader | grep 'RTX 3500 Ada' | head -1 || true)
 GPU_INDEX=$(printf '%s' "$GPU_LINE" | sed 's/,.*//' | tr -d ' ')
 [ "$GPU_INDEX" = 0 ] || { echo "Refused: RTX 3500 Ada must be GPU 0 (found '${GPU_INDEX:-none}')" >&2; exit 1; }
-MEM_AVAILABLE_KIB=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
-MIN_MEM_AVAILABLE_KIB=16777216
-[ "$MEM_AVAILABLE_KIB" -ge "$MIN_MEM_AVAILABLE_KIB" ] || {
-  echo "Refused: Qwen4 STQ needs at least 16 GiB MemAvailable; found $((MEM_AVAILABLE_KIB / 1024)) MiB" >&2
+read -r MEM_AVAILABLE_KIB ARC_RECLAIMABLE_MIB < <(awk '
+  /^MemAvailable:/ {mem=$2}
+  $1 == "c" {arc=$3}
+  $1 == "c_min" {arc_min=$3}
+  END {reclaim=(arc > arc_min ? int((arc-arc_min)/1048576) : 0); print mem, reclaim}
+' /proc/meminfo /proc/spl/kstat/zfs/arcstats 2>/dev/null)
+HOST_MEMORY_BUDGET_MIB=$((MEM_AVAILABLE_KIB / 1024 + ARC_RECLAIMABLE_MIB))
+[ "$HOST_MEMORY_BUDGET_MIB" -ge 16384 ] || {
+  echo "Refused: Qwen4 STQ needs a 16 GiB host-memory budget; MemAvailable=$((MEM_AVAILABLE_KIB / 1024)) MiB, reclaimable ZFS ARC=${ARC_RECLAIMABLE_MIB} MiB" >&2
   exit 1
 }
 
