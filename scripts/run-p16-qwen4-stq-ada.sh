@@ -13,6 +13,12 @@ PYTHON="$RELEASE/.venv/bin/python"
 GPU_LINE=$(nvidia-smi --query-gpu=index,name --format=csv,noheader | grep 'RTX 3500 Ada' | head -1 || true)
 GPU_INDEX=$(printf '%s' "$GPU_LINE" | sed 's/,.*//' | tr -d ' ')
 [ "$GPU_INDEX" = 0 ] || { echo "Refused: RTX 3500 Ada must be GPU 0 (found '${GPU_INDEX:-none}')" >&2; exit 1; }
+MEM_AVAILABLE_KIB=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+MIN_MEM_AVAILABLE_KIB=16777216
+[ "$MEM_AVAILABLE_KIB" -ge "$MIN_MEM_AVAILABLE_KIB" ] || {
+  echo "Refused: Qwen4 STQ needs at least 16 GiB MemAvailable; found $((MEM_AVAILABLE_KIB / 1024)) MiB" >&2
+  exit 1
+}
 
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES=0

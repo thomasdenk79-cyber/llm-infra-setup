@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=simple
 ExecStart=/srv/llm-tools/basalt-qwen4-stq-ada/run-p16-qwen4-stq-ada.sh
 Restart=on-failure
-RestartSec=10
+RestartSec=60
 LimitMEMLOCK=infinity
 LimitNOFILE=1048576
 Environment=CUDA_DEVICE_ORDER=PCI_BUS_ID

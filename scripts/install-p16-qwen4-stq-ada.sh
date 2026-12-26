@@ -16,7 +16,7 @@ PORT=30041
 check_artifacts() {
   [ -x "$BINARY" ] || { echo "FAIL: missing Basalt binary $BINARY" >&2; return 1; }
   [ -r "$MODEL" ] || { echo "FAIL: missing model pack $MODEL" >&2; return 1; }
-  [ -f "$RELEASE/pyproject.toml" ] && [ -f "$RELEASE/uv.lock" ] && [ -d "$RELEASE/serve" ] || {
+  [ -f "$RELEASE/pyproject.toml" ] && [ -f "$RELEASE/uv.lock" ] && [ -d "$RELEASE/serve" ] && [ -r "$RELEASE/tools/model_file.py" ] || {
     echo "FAIL: missing pinned Basalt Python server files in $RELEASE" >&2; return 1;
   }
   local binary_sha model_sha
@@ -46,6 +46,11 @@ case "$ACTION" in
     GPU_LINE=$(nvidia-smi --query-gpu=index,name --format=csv,noheader | grep 'RTX 3500 Ada' | head -1 || true)
     GPU_INDEX=$(printf '%s' "$GPU_LINE" | sed 's/,.*//' | tr -d ' ')
     [ "$GPU_INDEX" = 0 ] || { echo "Refused: RTX 3500 Ada must be GPU 0" >&2; exit 1; }
+    MEM_AVAILABLE_KIB=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+    [ "$MEM_AVAILABLE_KIB" -ge 16777216 ] || {
+      echo "Refused to start: need 16 GiB MemAvailable for the measured PLE and expert placement; found $((MEM_AVAILABLE_KIB / 1024)) MiB" >&2
+      exit 1
+    }
     mkdir -p "$UNIT_DIR"
     install -m 0644 "$RELEASE/basalt-qwen4-stq-ada.service" "$UNIT"
     chmod 0644 "$UNIT"
@@ -66,11 +71,22 @@ case "$ACTION" in
     journalctl --user -u "$UNIT_NAME" -n 60 --no-pager >&2 || true
     exit 1
     ;;
+  --install-only)
+    check_artifacts
+    [ -x "$RUNNER" ] || { echo "FAIL: runner is not installed at $RUNNER" >&2; exit 1; }
+    command -v uv >/dev/null || { echo "FAIL: install uv before applying this service" >&2; exit 1; }
+    (cd "$RELEASE" && uv sync --frozen)
+    mkdir -p "$UNIT_DIR"
+    install -m 0644 "$RELEASE/basalt-qwen4-stq-ada.service" "$UNIT"
+    systemctl --user daemon-reload
+    systemctl --user disable "$UNIT_NAME" >/dev/null 2>&1 || true
+    echo "INSTALLED but disabled: $UNIT_NAME; start with $0 --apply after MemAvailable reaches 16 GiB"
+    ;;
   --stop)
     systemctl --user disable --now "$UNIT_NAME"
     ;;
   *)
-    echo "Usage: $0 --plan|--apply|--check|--stop" >&2
+    echo "Usage: $0 --plan|--install-only|--apply|--check|--stop" >&2
     exit 2
     ;;
 esac

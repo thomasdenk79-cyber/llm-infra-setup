@@ -14,9 +14,10 @@
 - Model: `/srv/llm-models/Qwen4-35B-A3B-STQ-Basalt/Qwen4-35B-A3B-STQ-2.000bpw-6GB-8GB.basalt`.
 - Release tree: `/srv/llm-tools/basalt-qwen4-stq-ada` (Basalt binary, Python server sources, locked Python dependencies).
 - User unit: `basalt-qwen4-stq-ada.service`; API binds to `127.0.0.1:30041`.
-- Install/check: `scripts/install-p16-qwen4-stq-ada.sh --apply|--check`.
+- Install/check: `scripts/install-p16-qwen4-stq-ada.sh --install-only|--apply|--check`.
 - Stop: `scripts/install-p16-qwen4-stq-ada.sh --stop`.
 - Current launch reserves GPU 0 for this model, uses INT8 KV and `kv-pool=auto`, and allows one running request to fit the 12 GiB Ada conservatively.
+- Start requires 16 GiB `MemAvailable`, based on the measured PLE and expert RAM placement. `--install-only` lays down the disabled unit when another workload currently holds host memory.
 
 ## Measurement boundary
 
