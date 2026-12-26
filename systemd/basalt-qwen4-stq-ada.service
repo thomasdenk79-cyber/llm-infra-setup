@@ -1,0 +1,18 @@
+[Unit]
+Description=Basalt Qwen4 STQ 2.000 bpw on P16 RTX 3500 Ada
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/srv/llm-tools/basalt-qwen4-stq-ada/run-p16-qwen4-stq-ada.sh
+Restart=on-failure
+RestartSec=10
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+Environment=CUDA_DEVICE_ORDER=PCI_BUS_ID
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

@@ -25,6 +25,7 @@ unter [Architektur](architecture.md), welche Bauteile wie zusammenspielen.
 | [Sicherung und Wiederherstellung](backup-restore.md) | Backup, Rueckgabe, Test |
 | [Fehlerbilder](troubleshooting.md) | Meldung -> Ursache -> Befehl |
 | [Geschwindigkeit](performance.md) | Messungen, PCIe-Grenze, richtig messen |
+| [P16 Qwen4 STQ auf Ada](p16-qwen4-stq-ada.md) | Kleiner STQ-Pack, Engine-Fingerabdruck und Start/Pruefung |
 | [Status](status.md) | was erledigt ist, was offen bleibt |
 | [qwen4-auto HA-Routing](qwen4-auto.md) | Modellroute HP-first/session-sticky, bestaetigt-offline-Failover; [Abnahmebericht](qwen4-auto-report.md) |
 | [Entscheidungen (ADR)](adr/0001-use-rootless-podman.md) | warum etwas so gebaut wurde |

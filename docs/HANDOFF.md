@@ -1,4 +1,4 @@
-Zuletzt gesichert: 2026-12-14T21:04:22+01:00 durch `scripts/session-checkpoint.sh`
+Zuletzt gesichert: 2026-12-26T18:50:42+01:00 durch `scripts/session-checkpoint.sh`
 
 # Arbeitsstand und Uebergabe (2026-11-17)
 
@@ -713,3 +713,7 @@ UFW-Policy-Reaktivierung: Loopback-Vorsorge-Regeln + Tunnel verifiziert
 ## Notiz 2026-12-14T21:04:22+01:00
 
 UFW-Ursache geklaert (fremder Agent); Ada-Task-Fix + mcp-bridge httpx-Fix
+
+## Notiz 2026-12-26T18:50:42+01:00
+
+Add the P16 Qwen4 STQ 2.000-bpw Ada service package and evidence notes.

@@ -6,6 +6,11 @@
 - Set P16 Quadlet containers and Ada native units to `Restart=always`; P16 is native Linux and does not require a Windows/WSL startup layer.
 
 # Aenderungsprotokoll
+
+## 2026-12-26 (P16 Qwen4 STQ 2.000 bpw)
+
+- Added the small, SHA-256-pinned Qwen4 STQ pack and the measured Ada Basalt binary as a separate user service on loopback port 30041.
+- Kept one concurrent request as the safe Ada default; documented that existing C1-C8 STQ scaling data came from HP GPUs, not P16 Ada.
 ## 2026-11-18 (zweite Runde: cAdvisor, Explore-Freigabe, just-Durchreicher)
 
 - **cAdvisor:** `scripts/66-install-cadvisor.sh` erzeugt die Quadlet-Unit
